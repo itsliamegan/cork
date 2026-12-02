@@ -3,20 +3,20 @@ name = "cork"
 version = "0.1.0"
 requires-python = ">=3.15"
 dependencies = [
-	"gunicorn>=26.2.0",
+	"gunicorn>=27.0.1",
 	"helios",
-	"markupsafe>=3.0.3",
+	"markupsafe>=3.0.4",
 ]
 
 [dependency-groups]
 backup = [
-	"boto3>=1.35",
+	"boto3>=1.44.17",
 	"luna",
 ]
 dev = [
 	"luna",
-	"ruff>=0.17.1",
-	"ty>=0.0.89",
+	"ruff>=0.17.6",
+	"ty>=1.0.0",
 ]
 
 [build-system]
