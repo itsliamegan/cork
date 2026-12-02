@@ -87,7 +87,7 @@ def index(request: Request, context: Context) -> Response:
 
 	pins = Ownership(store, auth.user).find_pins()
 	pins.sort(key=lambda pin: pin.created_at, reverse=True)
-	store.load(pins, "placements")
+	store.load(pins, "links", "placements")
 
 	return views.render(
 		"pins/index",
@@ -126,7 +126,7 @@ def create(request: Request, context: Context) -> Response:
 		store,
 		access,
 		title=form.title,
-		url=form.url,
+		urls=[form.url] if form.url is not None else [],
 		note=form.note,
 		boards=boards,
 	)
@@ -182,7 +182,7 @@ def show(request: Request, context: Context, id: UUID) -> Response:
 
 	access = Access(store, auth.user)
 	pin = access.find_pin(id)
-	store.load(pin, "creator", "placements")
+	store.load(pin, "creator", "links", "placements")
 	placements = pin.find_accessible_placements(store, access)
 	store.load(placements, "board", "adder")
 	adder = Placement.find_adder(
@@ -210,6 +210,7 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 	pin = access.find_pin(id)
 	if not pin.is_editable_by(access):
 		raise NotPermitted(pin)
+	store.load(pin, "links")
 	placements = pin.find_accessible_placements(store, access)
 	selected_board_ids = [placement.board_id for placement in placements]
 
@@ -217,6 +218,7 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 		"pins/edit",
 		{
 			"pin": pin,
+			"url": pin.links[0].url if pin.links else None,
 			"placeable_boards": find_placeable_boards(context),
 			"selected_board_ids": set(
 				submission.value("board_ids", selected_board_ids)
@@ -263,7 +265,7 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 		store,
 		access,
 		title=form.title,
-		url=form.url,
+		urls=[form.url] if form.url is not None else [],
 		note=form.note,
 		boards=boards,
 	)

@@ -1,11 +1,11 @@
 <section class="pin-detail-panel">
 	<div class="pin-detail-row">
 		<span class="pin-detail-label">URL</span>
-		{% if pin.url %}
-		{{ ExternalLink(url=pin.url, new_tab=preferences.open_in_new_tab, class="pin-detail-value pin-detail-url") }}
+		{% for link in pin.links %}
+		{{ ExternalLink(url=link.url, new_tab=preferences.open_in_new_tab, class="pin-detail-value pin-detail-url") }}
 		{% else %}
 		<span class="pin-detail-value pin-detail-empty">No URL.</span>
-		{% endif %}
+		{% endfor %}
 	</div>
 	<div class="pin-detail-row">
 		<span class="pin-detail-label">Note</span>

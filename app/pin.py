@@ -4,6 +4,7 @@ from uuid import UUID
 from helios.database import Model, Store, belongs_to, has_many
 from helios.url import URL
 
+from app.link import Link
 from app.placement import Placement
 from app.user import User
 
@@ -15,11 +16,11 @@ if TYPE_CHECKING:
 class Pin(Model):
 	table = "pins"
 
-	url: URL | None = None
 	title: str
 	note: str = ""
 	creator_id: UUID
 	creator: User = belongs_to("creator_id")
+	links: list[Link] = has_many("pin_id")
 	placements: list[Placement] = has_many("pin_id")
 
 	@classmethod
@@ -28,17 +29,17 @@ class Pin(Model):
 		store: Store,
 		access: Access,
 		title: str,
-		url: URL | None,
+		urls: list[URL],
 		note: str,
 		boards: list[Board],
 	) -> Pin:
 		pin = store.create(
 			cls,
 			title=title,
-			url=url,
 			note=note,
 			creator_id=access.user.id,
 		)
+		Link.replace(store, pin, urls)
 		Placement.replace(store, pin, boards, access)
 		return pin
 
@@ -47,7 +48,7 @@ class Pin(Model):
 		store: Store,
 		access: Access,
 		title: str,
-		url: URL | None,
+		urls: list[URL],
 		note: str,
 		boards: list[Board],
 	):
@@ -56,8 +57,9 @@ class Pin(Model):
 		if not self.is_editable_by(access):
 			raise NotPermitted(self)
 
+		Link.replace(store, self, urls)
 		Placement.replace(store, self, boards, access)
-		store.update(self, url=url, title=title, note=note)
+		store.update(self, title=title, note=note)
 
 	def is_editable_by(self, access: Access) -> bool:
 		return access.owns(self)

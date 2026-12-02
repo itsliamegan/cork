@@ -1,4 +1,3 @@
-from helios.url import URL
 from luna.test.assertion import assert_eq
 
 from app import Access, Archival, Board, Pin, Placement, Share, User
@@ -12,7 +11,6 @@ def test_archiving_twice_keeps_the_first_archival():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
 		placement = Placement.create(store, pin, board, reader)
@@ -34,7 +32,6 @@ def test_archiving_and_unarchiving_keep_every_position():
 			pin = store.create(
 				Pin,
 				title=f"Pin {index}",
-				url=URL.parse(f"https://example.com/{index}"),
 				creator_id=reader.id,
 			)
 			placement = Placement.create(store, pin, board, reader)
@@ -61,7 +58,6 @@ def test_removing_a_pin_from_the_board_deletes_its_archival():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
 		placement = Placement.create(store, pin, board, reader)
@@ -79,7 +75,6 @@ def test_deleting_the_pin_deletes_its_archival():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
 		placement = Placement.create(store, pin, board, reader)
@@ -97,7 +92,6 @@ def test_deleting_the_board_deletes_its_archivals():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
 		placement = Placement.create(store, pin, board, reader)
@@ -115,7 +109,6 @@ def test_a_pin_added_back_to_the_board_has_no_archival():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
 		placement = Placement.create(store, pin, board, reader)
@@ -139,7 +132,6 @@ def test_unsharing_the_board_keeps_the_recipients_archival():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=owner.id,
 		)
 		placement = Placement.create(store, pin, board, owner)
@@ -162,7 +154,6 @@ def test_arrange_lists_the_newest_archival_first():
 			pin = store.create(
 				Pin,
 				title=f"Pin {index}",
-				url=URL.parse(f"https://example.com/{index}"),
 				creator_id=reader.id,
 			)
 			placements.append(Placement.create(store, pin, board, reader))
@@ -188,7 +179,6 @@ def test_arrange_lists_only_the_users_archivals_on_the_board():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
 		placement = Placement.create(store, pin, board, reader)

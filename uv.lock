@@ -94,7 +94,7 @@ wheels = [
 [[package]]
 name = "helios"
 version = "0.1"
-source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fframework&branch=main#0492176084e94362981dbc3ff3b5e621b8b0244b" }
+source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fframework&branch=main#a343fa09ce96d06ec552c1db1ecfedb83a491c53" }
 dependencies = [
     { name = "helios-assets" },
     { name = "helios-database" },
@@ -109,7 +109,7 @@ dependencies = [
 [[package]]
 name = "helios-assets"
 version = "0.1"
-source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fassets&branch=main#0492176084e94362981dbc3ff3b5e621b8b0244b" }
+source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fassets&branch=main#a343fa09ce96d06ec552c1db1ecfedb83a491c53" }
 dependencies = [
     { name = "markupsafe" },
 ]
@@ -117,7 +117,7 @@ dependencies = [
 [[package]]
 name = "helios-database"
 version = "0.1"
-source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fdatabase&branch=main#0492176084e94362981dbc3ff3b5e621b8b0244b" }
+source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fdatabase&branch=main#a343fa09ce96d06ec552c1db1ecfedb83a491c53" }
 dependencies = [
     { name = "helios-url" },
     { name = "luna" },
@@ -126,12 +126,12 @@ dependencies = [
 [[package]]
 name = "helios-url"
 version = "0.1"
-source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Furl&branch=main#0492176084e94362981dbc3ff3b5e621b8b0244b" }
+source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Furl&branch=main#a343fa09ce96d06ec552c1db1ecfedb83a491c53" }
 
 [[package]]
 name = "helios-view"
 version = "0.1"
-source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fview&branch=main#0492176084e94362981dbc3ff3b5e621b8b0244b" }
+source = { git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fview&branch=main#a343fa09ce96d06ec552c1db1ecfedb83a491c53" }
 dependencies = [
     { name = "jinja2" },
     { name = "luna" },

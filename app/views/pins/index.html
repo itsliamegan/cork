@@ -26,15 +26,15 @@
 		<li
 			class="frame-item pin-row"
 			data-filter-target="item"
-			data-filter-text="{{ pin.title }} {{ pin.url or "" }} {{ pin.note }}"
+			data-filter-text="{{ pin.title }} {% for link in pin.links %}{{ link.url }} {% endfor %}{{ pin.note }}"
 		>
 			<article class="pin">
 				<section class="pin-details">
 					{% render PinLink(pin=pin, new_tab=auth.user.open_in_new_tab, class="pin-link") %}<h3 class="pin-title">{{ pin.title }}</h3>{% endrender %}
 					<section class="pin-meta">
-						{% if pin.url %}
-						{% render ExternalLink(url=pin.url, new_tab=auth.user.open_in_new_tab, class="pin-url") %}{{ pin.url | site }}{% endrender %}
-						{% endif %}
+						{% for link in pin.links %}
+						{% render ExternalLink(url=link.url, new_tab=auth.user.open_in_new_tab, class="pin-url") %}{{ link.url | site }}{% endrender %}
+						{% endfor %}
 						<time class="pin-date" datetime="{{ pin.created_at }}">{{ pin.created_at | date }}</time>
 						<span class="pin-board-count">
 							{% set board_count = pin.placements | length %}
