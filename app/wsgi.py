@@ -7,12 +7,14 @@ from helios.http import Status
 import helios.limit
 from helios.routing import Router
 import helios.session
+import helios.storage
 import helios.view.provider
 from helios.wsgi import Application
 
 from app import User, config, registry
 from app.access import NotPermitted
 from app.http import routes
+from app.uploads import Uploads
 from app.views import components, helpers
 
 
@@ -33,6 +35,7 @@ class Application(Application):
 					config.database(environment),
 					registry(),
 				),
+				helios.storage.Provider({Uploads: config.uploads(environment)}),
 				helios.form.Provider(),
 				helios.auth.Provider(User),
 			],

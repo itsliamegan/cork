@@ -49,7 +49,7 @@ source = { editable = "." }
 default-groups = ["backup", "dev"]
 dependencies = [
     { name = "gunicorn" },
-    { name = "helios" },
+    { name = "helios", extra = ["s3"] },
     { name = "markupsafe" },
 ]
 
@@ -67,7 +67,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "gunicorn", specifier = ">=27.0.1" },
-    { name = "helios", git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fframework&branch=main" },
+    { name = "helios", extras = ["s3"], git = "https://github.com/itsliamegan/helios?subdirectory=packages%2Fframework&branch=main" },
     { name = "markupsafe", specifier = ">=3.0.4" },
 ]
 
@@ -104,6 +104,11 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "watchfiles" },
     { name = "werkzeug" },
+]
+
+[package.optional-dependencies]
+s3 = [
+    { name = "boto3" },
 ]
 
 [[package]]

@@ -1,0 +1,32 @@
+CREATE TABLE attachments (
+	id TEXT PRIMARY KEY,
+	created_at TEXT NOT NULL,
+	storage_key TEXT NOT NULL UNIQUE,
+	filename TEXT NOT NULL,
+	content_type TEXT NOT NULL,
+	size INTEGER NOT NULL,
+	pin_id TEXT NOT NULL REFERENCES pins (id) ON DELETE CASCADE
+) STRICT;
+
+CREATE INDEX attachments_pin_id ON attachments (pin_id);
+
+CREATE TABLE deleted_attachments (
+	id TEXT PRIMARY KEY,
+	created_at TEXT NOT NULL,
+	storage_key TEXT NOT NULL
+) STRICT;
+
+CREATE TRIGGER attachments_deleted AFTER DELETE ON attachments BEGIN
+	INSERT INTO deleted_attachments (id, created_at, storage_key)
+	VALUES (
+		lower(
+			hex(randomblob(4)) || '-' ||
+			hex(randomblob(2)) || '-' ||
+			'4' || substr(hex(randomblob(2)), 2) || '-' ||
+			substr('89ab', 1 + (random() & 3), 1) || substr(hex(randomblob(2)), 2) || '-' ||
+			hex(randomblob(6))
+		),
+		strftime('%Y-%m-%dT%H:%M:%f', 'now') || '000Z',
+		OLD.storage_key
+	);
+END;

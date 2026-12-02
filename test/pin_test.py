@@ -1,7 +1,7 @@
 from helios.url import URL
 from luna.test.assertion import assert_eq, assert_raises, assert_that
 
-from app import Access, Board, Link, Pin, Placement, Share, User
+from app import Access, Attachment, Board, Link, Pin, Placement, Share, User
 from app.access import NotPermitted
 from test.support import TestStore
 
@@ -23,6 +23,24 @@ def test_deleting_pin_removes_its_placements():
 
 		assert_eq(store.find_all(Placement), [])
 		assert_eq(len(store.find_all(Board)), 2)
+
+
+def test_deleting_pin_removes_its_attachments():
+	with TestStore() as store:
+		creator = store.create(User, name="Creator")
+		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
+		store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Sartre.pdf",
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+
+		store.delete(pin)
+
+		assert_eq(store.find_all(Attachment), [])
 
 
 def test_deleting_pin_removes_its_links():
