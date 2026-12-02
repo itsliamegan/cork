@@ -37,6 +37,9 @@ jobs:
 
       - name: "Compile assets"
         run: uv run bin/helios assets:compile
+        env:
+          APP_UPLOADS_DRIVER: directory
+          APP_UPLOADS_DIR: data/uploads
 
       - name: "Test"
         run: uv run luna test

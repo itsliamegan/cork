@@ -66,6 +66,8 @@ class TestApplication(Application):
 				Environment(
 					{
 						"APP_DATABASE_FILE": str(self.dir.joinpath("store.sqlite")),
+						"APP_UPLOADS_DRIVER": "directory",
+						"APP_UPLOADS_DIR": str(self.dir.joinpath("uploads")),
 					}
 				)
 			)
