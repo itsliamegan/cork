@@ -16,15 +16,9 @@ CREATE TABLE deleted_attachments (
 	storage_key TEXT NOT NULL
 ) STRICT;
 
--- A trigger records the deletions that a pin's cascade makes, which
--- application code never sees.
 CREATE TRIGGER attachments_deleted AFTER DELETE ON attachments BEGIN
 	INSERT INTO deleted_attachments (id, created_at, storage_key)
 	VALUES (
-		-- A version 4 UUID in lowercase hyphenated text. The UUID codec rejects
-		-- any other spelling, and only when it first loads the row.
-		-- `random() & 3` picks the variant digit, because `abs(random())`
-		-- overflows on the smallest 64-bit integer.
 		lower(
 			hex(randomblob(4)) || '-' ||
 			hex(randomblob(2)) || '-' ||

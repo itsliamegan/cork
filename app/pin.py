@@ -21,8 +21,8 @@ class Pin(Model):
 	note: str = ""
 	creator_id: UUID
 	creator: User = belongs_to("creator_id")
-	attachments: list[Attachment] = has_many("pin_id")
 	links: list[Link] = has_many("pin_id")
+	attachments: list[Attachment] = has_many("pin_id")
 	placements: list[Placement] = has_many("pin_id")
 
 	@classmethod

@@ -66,7 +66,7 @@ def uploads(
 			)
 		case _:
 			raise ConfigError(
-				"configuration value APP_UPLOADS_DRIVER must be s3 or directory"
+				'configuration value APP_UPLOADS_DRIVER must be "s3" or "directory"'
 			)
 
 
