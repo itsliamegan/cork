@@ -1,6 +1,5 @@
 from uuid import uuid4
 
-from helios.url import URL
 from luna.test.assertion import assert_eq
 
 from app import Archival, Board, Pin, Placement, Share, User
@@ -16,7 +15,6 @@ def test_archive_redirects_to_the_board_with_a_flash():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=owner.id,
 		)
 		placement = Placement.create(app.store, pin, board, owner)
@@ -46,7 +44,6 @@ def test_archiving_an_archived_pin_keeps_it_archived():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=owner.id,
 		)
 		placement = Placement.create(app.store, pin, board, owner)
@@ -81,7 +78,6 @@ def test_outsider_cannot_archive():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=owner.id,
 		)
 		placement = Placement.create(app.store, pin, board, owner)
@@ -100,7 +96,6 @@ def test_unarchive_redirects_to_the_board():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=owner.id,
 		)
 		placement = Placement.create(app.store, pin, board, owner)
@@ -121,7 +116,6 @@ def test_unarchiving_twice_is_not_found():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=owner.id,
 		)
 		placement = Placement.create(app.store, pin, board, owner)
@@ -146,7 +140,6 @@ def test_cannot_unarchive_another_users_archival():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=owner.id,
 		)
 		placement = Placement.create(app.store, pin, board, owner)
@@ -171,7 +164,6 @@ def test_cannot_unarchive_on_a_board_no_longer_shared():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=owner.id,
 		)
 		placement = Placement.create(app.store, pin, board, owner)

@@ -1,5 +1,5 @@
-{% if pin.url -%}
-{% render ExternalLink(url=pin.url, new_tab=new_tab, attributes=attributes) %}{{ content }}{% endrender %}
+{% if pin.links -%}
+{% render ExternalLink(url=pin.links[0].url, new_tab=new_tab, attributes=attributes) %}{{ content }}{% endrender %}
 {%- else -%}
 <a href="{{ urls.route("pins.show", {"id": pin.id}) }}" {{ attributes }}>{{ content }}</a>
 {%- endif %}

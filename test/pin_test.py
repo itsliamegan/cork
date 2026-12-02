@@ -1,7 +1,7 @@
 from helios.url import URL
 from luna.test.assertion import assert_eq, assert_raises, assert_that
 
-from app import Access, Board, Pin, Placement, Share, User
+from app import Access, Board, Link, Pin, Placement, Share, User
 from app.access import NotPermitted
 from test.support import TestStore
 
@@ -14,7 +14,6 @@ def test_deleting_pin_removes_its_placements():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
 		)
 		for board in [reading, essays]:
@@ -24,6 +23,21 @@ def test_deleting_pin_removes_its_placements():
 
 		assert_eq(store.find_all(Placement), [])
 		assert_eq(len(store.find_all(Board)), 2)
+
+
+def test_deleting_pin_removes_its_links():
+	with TestStore() as store:
+		creator = store.create(User, name="Creator")
+		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
+		store.create(
+			Link,
+			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
+			pin_id=pin.id,
+		)
+
+		store.delete(pin)
+
+		assert_eq(store.find_all(Link), [])
 
 
 def test_find_accessible_placements_skips_inaccessible_boards():
@@ -37,7 +51,6 @@ def test_find_accessible_placements_skips_inaccessible_boards():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=viewer.id,
 		)
 		for board in [owned, shared, hidden]:
@@ -59,7 +72,6 @@ def test_only_the_creator_may_edit_or_delete_a_pin():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
 		)
 		Placement.create(store, pin, board, creator)
@@ -78,8 +90,12 @@ def test_creator_edits_a_pin_and_its_placements():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
+		)
+		store.create(
+			Link,
+			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
+			pin_id=pin.id,
 		)
 		Placement.create(store, pin, reading, creator)
 
@@ -87,15 +103,18 @@ def test_creator_edits_a_pin_and_its_placements():
 			store,
 			Access(store, creator),
 			title="Beauvoir",
-			url=URL.parse("https://plato.stanford.edu/entries/beauvoir/"),
+			urls=[URL.parse("https://plato.stanford.edu/entries/beauvoir/")],
 			note="Read next",
 			boards=[essays],
 		)
 		edited = store.find_one(Pin, pin.id)
-		store.load(edited, "placements")
+		store.load(edited, "links", "placements")
 
 		assert_eq(edited.title, "Beauvoir")
-		assert_eq(str(edited.url), "https://plato.stanford.edu/entries/beauvoir/")
+		assert_eq(
+			[link.url for link in edited.links],
+			[URL.parse("https://plato.stanford.edu/entries/beauvoir/")],
+		)
 		assert_eq(edited.note, "Read next")
 		assert_eq(
 			[placement.board_id for placement in edited.placements],
@@ -112,8 +131,12 @@ def test_participant_may_not_edit_a_pin():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
+		)
+		store.create(
+			Link,
+			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
+			pin_id=pin.id,
 		)
 		Placement.create(store, pin, board, creator)
 
@@ -122,15 +145,18 @@ def test_participant_may_not_edit_a_pin():
 				store,
 				Access(store, participant),
 				title="Beauvoir",
-				url=URL.parse("https://plato.stanford.edu/entries/beauvoir/"),
+				urls=[URL.parse("https://plato.stanford.edu/entries/beauvoir/")],
 				note="Read next",
 				boards=[],
 			)
 		stored = store.find_one(Pin, pin.id)
-		store.load(stored, "placements")
+		store.load(stored, "links", "placements")
 
 		assert_eq(stored.title, "Sartre")
-		assert_eq(str(stored.url), "https://plato.stanford.edu/entries/sartre/")
+		assert_eq(
+			[link.url for link in stored.links],
+			[URL.parse("https://plato.stanford.edu/entries/sartre/")],
+		)
 		assert_eq(stored.note, "")
 		assert_eq(
 			[placement.board_id for placement in stored.placements],
@@ -147,7 +173,6 @@ def test_participant_may_not_delete_a_pin():
 		pin = store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
 		)
 		Placement.create(store, pin, board, creator)
@@ -168,7 +193,7 @@ def test_create_places_a_new_pin_on_each_chosen_board():
 			store,
 			Access(store, creator),
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
+			urls=[],
 			note="",
 			boards=[reading, essays],
 		)

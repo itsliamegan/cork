@@ -1,4 +1,3 @@
-from helios.url import URL
 from luna.test.assertion import assert_eq
 
 from app import Board, Pin, Placement, Share, User
@@ -11,9 +10,7 @@ def test_authorized_user_removes_placement_but_keeps_pin():
 		adder = app.store.create(User, name="Adder")
 		board = app.store.create(Board, title="Reading", creator_id=owner.id)
 		app.store.create(Share, board_id=board.id, user_id=adder.id)
-		pin = app.store.create(
-			Pin, title="Pin", url=URL.parse("https://example.com"), creator_id=owner.id
-		)
+		pin = app.store.create(Pin, title="Pin", creator_id=owner.id)
 		placement = app.store.create(
 			Placement, pin_id=pin.id, board_id=board.id, adder_id=adder.id
 		)
@@ -38,7 +35,6 @@ def test_unrelated_participant_cannot_remove_another_users_placement():
 		pin = app.store.create(
 			Pin,
 			title="Pin",
-			url=URL.parse("https://example.com"),
 			creator_id=creator.id,
 		)
 		placement = app.store.create(

@@ -30,7 +30,7 @@
 				class="form-field{% if submission.invalid("url") %} form-field--invalid{% endif %}"
 				type="url"
 				name="url"
-				value="{{ submission.value("url", pin.url) }}"
+				value="{{ submission.value("url", url) }}"
 			>
 			{% if submission.invalid("url") %}<span class="form-field-error">{{ submission.error("url") }}</span>{% endif %}
 		</label>

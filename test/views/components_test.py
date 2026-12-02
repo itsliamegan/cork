@@ -1,10 +1,18 @@
-from uuid import uuid4
-
 from helios.url import URL
 from helios.view import Attributes, Engine
 from luna.test.assertion import assert_in, assert_not_in, assert_raises
 
-from app import Access, Archival, Board, Pin, Placement, Preferences, Share, User
+from app import (
+	Access,
+	Archival,
+	Board,
+	Link,
+	Pin,
+	Placement,
+	Preferences,
+	Share,
+	User,
+)
 from app.views.archivals.item import ArchivalItem
 from app.views.boards.chips import BoardChips
 from app.views.boards.item import BoardItem
@@ -61,9 +69,10 @@ def test_external_link_without_content_shows_its_url():
 def test_pin_link_with_url_opens_the_url():
 	with TestApplication() as app:
 		engine = app.container.get(Engine)
-		pin = Pin(
-			title="Sartre", url=URL.parse("https://sartre.example"), creator_id=uuid4()
-		)
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		app.store.create(Link, url=URL.parse("https://sartre.example"), pin_id=pin.id)
+		app.store.load(pin, "links")
 		link = PinLink(pin=pin, new_tab=True)
 
 		html = engine.render(link)
@@ -75,7 +84,9 @@ def test_pin_link_with_url_opens_the_url():
 def test_pin_link_without_url_opens_the_pin_in_the_same_tab():
 	with TestApplication() as app:
 		engine = app.container.get(Engine)
-		pin = Pin(title="Sartre", creator_id=uuid4())
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		app.store.load(pin, "links")
 		link = PinLink(pin=pin, new_tab=True)
 
 		html = engine.render(link)
@@ -178,7 +189,6 @@ def test_placement_menu_offers_edit_only_to_the_pins_creator():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=creator.id,
 		)
 		placement = Placement.create(app.store, pin, board, creator)
@@ -213,7 +223,6 @@ def test_placement_menu_offers_remove_only_when_allowed():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=creator.id,
 		)
 		placement = Placement.create(app.store, pin, board, adder)
@@ -244,11 +253,10 @@ def test_placement_item_archives_its_placement():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
 		placement = Placement.create(app.store, pin, board, reader)
-		app.store.load(placement, "pin", "board")
+		app.store.load(placement, "pin.links", "board")
 		item = PlacementItem(
 			placement=placement,
 			access=Access(app.store, reader),
@@ -269,12 +277,11 @@ def test_archival_item_unarchives_its_archival():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
 		placement = Placement.create(app.store, pin, board, reader)
 		archival = Archival.create(app.store, placement, reader)
-		app.store.load(archival, "placement.pin", "placement.board")
+		app.store.load(archival, "placement.pin.links", "placement.board")
 		item = ArchivalItem(
 			archival=archival,
 			access=Access(app.store, reader),
@@ -295,11 +302,11 @@ def test_placement_item_opens_its_pin_in_a_new_tab_when_set():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=reader.id,
 		)
+		app.store.create(Link, url=URL.parse("https://sartre.example"), pin_id=pin.id)
 		placement = Placement.create(app.store, pin, board, reader)
-		app.store.load(placement, "pin", "board")
+		app.store.load(placement, "pin.links", "board")
 		item = PlacementItem(
 			placement=placement,
 			access=Access(app.store, reader),

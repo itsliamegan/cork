@@ -4,7 +4,7 @@ from helios.http import Input
 from helios.url import URL
 from luna.test.assertion import assert_eq, assert_in, assert_not_in, assert_that
 
-from app import Board, Pin, Placement, Share, User
+from app import Board, Link, Pin, Placement, Share, User
 from app.http.pins import PinForm
 from test.support import TestApplication, checked_values
 
@@ -86,7 +86,6 @@ def test_edit_form_checks_accessible_placements():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			note="Original note",
 			creator_id=creator.id,
 		)
@@ -140,7 +139,6 @@ def test_edit_form_lists_every_board():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
 		)
 		for board in [reading, essays]:
@@ -196,8 +194,12 @@ def test_update_changes_pin_and_its_boards():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
+		)
+		app.store.create(
+			Link,
+			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
+			pin_id=pin.id,
 		)
 		app.store.create(
 			Placement, pin_id=pin.id, board_id=reading.id, adder_id=creator.id
@@ -215,12 +217,14 @@ def test_update_changes_pin_and_its_boards():
 			},
 		)
 		stored = app.store.find_one(Pin, pin.id)
+		app.store.load(stored, "links")
 		placements = app.store.find_by(Placement, pin_id=pin.id)
 
 		assert_eq(res.status_code, 302)
+		assert_eq((stored.title, stored.note), ("Updated Sartre", "Updated note"))
 		assert_eq(
-			(stored.title, str(stored.url), stored.note),
-			("Updated Sartre", "https://example.com/updated", "Updated note"),
+			[link.url for link in stored.links],
+			[URL.parse("https://example.com/updated")],
 		)
 		assert_eq([placement.board_id for placement in placements], [essays.id])
 
@@ -234,7 +238,6 @@ def test_invalid_board_selections_do_not_partially_mutate_pins():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
 		)
 		placement = app.store.create(
@@ -278,7 +281,6 @@ def test_unrelated_user_cannot_open_pin_details():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
 		)
 		app.store.create(
@@ -299,9 +301,13 @@ def test_pin_details_embed_frame_with_accessible_boards_and_actions():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			note="Read this closely.",
 			creator_id=creator.id,
+		)
+		app.store.create(
+			Link,
+			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
+			pin_id=pin.id,
 		)
 		app.store.create(
 			Placement, pin_id=pin.id, board_id=reading.id, adder_id=creator.id
@@ -325,7 +331,6 @@ def test_pin_details_use_referring_board_placement():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://plato.stanford.edu/entries/sartre/"),
 			creator_id=creator.id,
 		)
 		app.store.create(
@@ -355,13 +360,11 @@ def test_owned_pins_index_includes_unfiled_pins_and_hides_other_creators():
 		owned = app.store.create(
 			Pin,
 			title="Owned unfiled",
-			url=URL.parse("https://owned.example"),
 			creator_id=viewer.id,
 		)
 		visible = app.store.create(
 			Pin,
 			title="Someone else's pin",
-			url=URL.parse("https://other.example"),
 			creator_id=other_creator.id,
 		)
 		app.store.create(
@@ -385,13 +388,11 @@ def test_pins_index_lists_every_pin_without_board_titles():
 		first = app.store.create(
 			Pin,
 			title="First pin",
-			url=URL.parse("https://example.com/complete/path"),
 			creator_id=creator.id,
 		)
 		second = app.store.create(
 			Pin,
 			title="Second pin",
-			url=URL.parse("https://second.example/resource"),
 			creator_id=creator.id,
 		)
 		app.store.create(
@@ -468,10 +469,11 @@ def test_create_keeps_the_fragment_of_a_url():
 			},
 		)
 		pin = app.store.find_all(Pin)[0]
+		app.store.load(pin, "links")
 
 		assert_eq(
-			str(pin.url),
-			"https://plato.stanford.edu/entries/sartre/?a=b#negation",
+			[link.url for link in pin.links],
+			[URL.parse("https://plato.stanford.edu/entries/sartre/?a=b#negation")],
 		)
 
 
@@ -497,9 +499,10 @@ def test_creates_pin_without_url_from_blank_field():
 
 		res = app.client.post("/pins/", form={"title": "Sartre", "url": ""})
 		pin = app.store.find_by(Pin, title="Sartre")[0]
+		app.store.load(pin, "links")
 
 		assert_eq(res.status_code, 302)
-		assert_eq(pin.url, None)
+		assert_eq([link.url for link in pin.links], [])
 
 
 def test_update_clears_url_from_blank_field():
@@ -508,9 +511,9 @@ def test_update_clears_url_from_blank_field():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=creator.id,
 		)
+		app.store.create(Link, url=URL.parse("https://sartre.example"), pin_id=pin.id)
 		app.sign_in(creator)
 
 		res = app.client.post(
@@ -518,9 +521,10 @@ def test_update_clears_url_from_blank_field():
 			form={"_method": "PUT", "title": "Sartre", "url": ""},
 		)
 		stored = app.store.find_one(Pin, pin.id)
+		app.store.load(stored, "links")
 
 		assert_eq(res.status_code, 302)
-		assert_eq(stored.url, None)
+		assert_eq([link.url for link in stored.links], [])
 
 
 def test_pages_render_a_pin_without_url():
@@ -551,7 +555,6 @@ def test_owned_unfiled_pin_is_accessible_only_to_creator():
 		pin = app.store.create(
 			Pin,
 			title="Unfiled",
-			url=URL.parse("https://example.com"),
 			creator_id=creator.id,
 		)
 
@@ -572,7 +575,6 @@ def test_owned_pin_hides_inaccessible_board_names():
 		pin = app.store.create(
 			Pin,
 			title="Owned pin",
-			url=URL.parse("https://example.com"),
 			creator_id=creator.id,
 		)
 		app.store.create(
@@ -597,7 +599,6 @@ def test_deletes_pin():
 		pin = app.store.create(
 			Pin,
 			title="Unfiled",
-			url=URL.parse("https://example.com"),
 			creator_id=creator.id,
 		)
 		app.sign_in(creator)
@@ -622,7 +623,6 @@ def test_edit_form_is_refused_to_participants_and_hidden_from_strangers():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=creator.id,
 		)
 		Placement.create(app.store, pin, board, creator)
@@ -646,9 +646,9 @@ def test_update_is_refused_to_participants_and_hidden_from_strangers():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=creator.id,
 		)
+		app.store.create(Link, url=URL.parse("https://sartre.example"), pin_id=pin.id)
 		Placement.create(app.store, pin, board, creator)
 		form = {
 			"_method": "PUT",
@@ -663,12 +663,15 @@ def test_update_is_refused_to_participants_and_hidden_from_strangers():
 		app.sign_in(stranger)
 		stranger_res = app.client.post(f"/pins/{pin.id}", form=form)
 		stored = app.store.find_one(Pin, pin.id)
-		app.store.load(stored, "placements")
+		app.store.load(stored, "links", "placements")
 
 		assert_eq(participant_res.status_code, 403)
 		assert_eq(stranger_res.status_code, 404)
 		assert_eq(stored.title, "Sartre")
-		assert_eq(str(stored.url), "https://sartre.example")
+		assert_eq(
+			[link.url for link in stored.links],
+			[URL.parse("https://sartre.example")],
+		)
 		assert_eq(stored.note, "")
 		assert_eq(
 			[placement.board_id for placement in stored.placements],
@@ -686,7 +689,6 @@ def test_delete_is_refused_to_participants_and_hidden_from_strangers():
 		pin = app.store.create(
 			Pin,
 			title="Sartre",
-			url=URL.parse("https://sartre.example"),
 			creator_id=creator.id,
 		)
 		Placement.create(app.store, pin, board, creator)

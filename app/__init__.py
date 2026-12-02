@@ -5,6 +5,7 @@ from app.access import Access
 from app.archival import Archival
 from app.board import Board
 from app.invite import Invite
+from app.link import Link
 from app.move import Move
 from app.ordering import Ordering
 from app.ownership import Ownership
@@ -20,6 +21,7 @@ __all__ = [
 	"Archival",
 	"Board",
 	"Invite",
+	"Link",
 	"Move",
 	"Ordering",
 	"Ownership",
@@ -39,6 +41,7 @@ def registry() -> Registry:
 	registry.model(Archival)
 	registry.model(Board)
 	registry.model(Invite)
+	registry.model(Link)
 	registry.model(Ordering)
 	registry.model(Pin)
 	registry.model(Placement)
