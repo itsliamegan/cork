@@ -26,7 +26,6 @@ CREATE TRIGGER attachments_deleted AFTER DELETE ON attachments BEGIN
 			substr('89ab', 1 + (random() & 3), 1) || substr(hex(randomblob(2)), 2) || '-' ||
 			hex(randomblob(6))
 		),
-		-- `%f` gives seconds with three decimal places, and the datetime codec reads six.
 		strftime('%Y-%m-%dT%H:%M:%f', 'now') || '000Z',
 		OLD.storage_key
 	);
