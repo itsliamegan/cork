@@ -4,6 +4,7 @@ from uuid import UUID
 from helios.database import Model, Store, belongs_to, has_many
 from helios.url import URL
 
+from app.attachment import Attachment
 from app.link import Link
 from app.placement import Placement
 from app.user import User
@@ -20,6 +21,7 @@ class Pin(Model):
 	note: str = ""
 	creator_id: UUID
 	creator: User = belongs_to("creator_id")
+	attachments: list[Attachment] = has_many("pin_id")
 	links: list[Link] = has_many("pin_id")
 	placements: list[Placement] = has_many("pin_id")
 
