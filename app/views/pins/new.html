@@ -32,15 +32,18 @@
 			>
 			{% if submission.invalid("url") %}<span class="form-field-error">{{ submission.error("url") }}</span>{% endif %}
 		</label>
+	</section>
 
-		<label class="frame-item form-item">
-			<span class="form-label">Note</span>
-			<textarea
-				class="form-field pin-note-field"
-				name="note"
-				rows="6"
-			>{{ submission.value("note") }}</textarea>
-		</label>
+	<header class="frame-header">
+		<h3 class="frame-title">Note</h3>
+	</header>
+
+	<section class="frame-item">
+		<textarea
+			class="form-field pin-note-field"
+			name="note"
+			rows="6"
+		>{{ submission.value("note") }}</textarea>
 	</section>
 
 	{{ PinPlacements(boards=placeable_boards, viewer=auth.user, selected_board_ids=selected_board_ids) }}

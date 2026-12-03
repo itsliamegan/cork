@@ -1000,6 +1000,8 @@ a {
 }
 
 .pin-note-field {
+	display: block;
+	width: 100%;
 	resize: vertical;
 }
 
