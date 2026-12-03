@@ -15,6 +15,21 @@
 		<span class="pin-detail-value pin-detail-empty">No note.</span>
 		{% endif %}
 	</div>
+	<div class="pin-detail-row">
+		<span class="pin-detail-label">Attachments</span>
+		{% if pin.attachments %}
+		<ul class="pin-detail-value pin-detail-attachments">
+			{% for attachment in pin.attachments %}
+			<li class="pin-detail-attachment">
+				{{ AttachmentLink(attachment=attachment, new_tab=preferences.open_in_new_tab) }}
+				<span class="pin-detail-attachment-meta">{{ attachment.content_type | file_type }} · {{ attachment.size | file_size }}</span>
+			</li>
+			{% endfor %}
+		</ul>
+		{% else %}
+		<span class="pin-detail-value pin-detail-empty">No attachments.</span>
+		{% endif %}
+	</div>
 	{% if adder %}
 	<div class="pin-detail-row">
 		<span class="pin-detail-label">Added by</span>

@@ -1,4 +1,5 @@
 from app.views.archivals.item import ArchivalItem
+from app.views.attachments.link import AttachmentLink
 from app.views.boards.chip import BoardChip
 from app.views.boards.chips import BoardChips
 from app.views.boards.item import BoardItem
@@ -17,6 +18,7 @@ from app.views.placements.menu import PlacementMenu
 components = [
 	ActionMenu,
 	ArchivalItem,
+	AttachmentLink,
 	BoardChip,
 	BoardChips,
 	BoardItem,

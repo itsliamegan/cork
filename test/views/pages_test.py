@@ -1,8 +1,8 @@
 from html.parser import HTMLParser
 
-from luna.test.assertion import assert_eq
+from luna.test.assertion import assert_eq, assert_in, assert_not_in
 
-from app import Archival, Board, Pin, Placement, Recovery, Share, User
+from app import Archival, Attachment, Board, Pin, Placement, Recovery, Share, User
 from test.support import TestApplication
 
 REFERENCE_ATTRIBUTES = {
@@ -90,3 +90,38 @@ def test_every_page_reference_names_an_element_on_the_page():
 			)
 
 		assert_eq(broken, [])
+
+
+def test_pin_page_lists_each_attachment_with_its_type_and_size():
+	with TestApplication() as app:
+		reader = app.store.create(User, name="Reader")
+		pin = app.store.create(Pin, title="Sartre", creator_id=reader.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Café de Flore.png",
+			content_type="image/png",
+			size=1_421_870,
+			pin_id=pin.id,
+		)
+		app.sign_in(reader)
+
+		res = app.client.get(f"/pins/{pin.id}")
+
+		assert_in(
+			f'<a href="/attachments/{attachment.id}" data-turbo="false" class="attachment-link">Café de Flore.png</a>',
+			res.text,
+		)
+		assert_in("PNG · 1.4 MB", res.text)
+		assert_not_in("No attachments.", res.text)
+
+
+def test_pin_page_without_attachments_says_so():
+	with TestApplication() as app:
+		reader = app.store.create(User, name="Reader")
+		pin = app.store.create(Pin, title="Sartre", creator_id=reader.id)
+		app.sign_in(reader)
+
+		res = app.client.get(f"/pins/{pin.id}")
+
+		assert_in('<p class="frame-item frame-empty">No attachments.</p>', res.text)

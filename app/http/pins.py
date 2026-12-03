@@ -182,7 +182,8 @@ def show(request: Request, context: Context, id: UUID) -> Response:
 
 	access = Access(store, auth.user)
 	pin = access.find_pin(id)
-	store.load(pin, "creator", "links", "placements")
+	store.load(pin, "creator", "links", "attachments", "placements")
+	pin.attachments.sort(key=lambda attachment: (attachment.created_at, attachment.id))
 	placements = pin.find_accessible_placements(store, access)
 	store.load(placements, "board", "adder")
 	adder = Placement.find_adder(

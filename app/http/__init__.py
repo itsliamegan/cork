@@ -5,6 +5,7 @@ from helios.routing import Group, Route, URLs
 from app import User
 from app.http import (
 	archivals,
+	attachments,
 	board_ordering_moves,
 	boards,
 	home,
@@ -87,6 +88,12 @@ routes = [
 						archivals.delete,
 						name="archivals.delete",
 					),
+				],
+			),
+			Group(
+				prefix="/attachments",
+				routes=[
+					Route.get("/{id:uuid}", attachments.show, name="attachments.show"),
 				],
 			),
 			Group(

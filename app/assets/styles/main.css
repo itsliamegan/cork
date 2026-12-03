@@ -1005,6 +1005,33 @@ a {
 	resize: vertical;
 }
 
+.attachment {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+}
+
+.attachment-link {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+
+	text-overflow: ellipsis;
+	text-underline-offset: 2px;
+	white-space: nowrap;
+}
+
+.attachment-meta {
+	flex: none;
+	min-width: 5.5rem;
+
+	font-size: var(--font-size-meta);
+	text-align: end;
+	white-space: nowrap;
+
+	color: var(--color-text-muted);
+}
+
 .board {
 	display: flex;
 	align-items: center;
@@ -1089,6 +1116,35 @@ a {
 }
 
 .pin-detail-empty {
+	color: var(--color-text-muted);
+}
+
+.pin-detail-attachments {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+
+.pin-detail-attachment {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-4);
+
+	> a {
+		min-width: 0;
+		overflow: hidden;
+
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.pin-detail-attachment-meta {
+	flex: none;
+	margin-inline-start: auto;
+
+	font-size: var(--font-size-meta);
+
 	color: var(--color-text-muted);
 }
 
