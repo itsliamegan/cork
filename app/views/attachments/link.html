@@ -1,1 +1,1 @@
-<a href="{{ urls.route("attachments.show", {"id": attachment.id}) }}" data-turbo="false" {{ attributes.merge(target=new_tab and "_blank", rel=new_tab and "noopener noreferrer") }}>{{ attachment.filename }}</a>
+<a href="{{ urls.route("attachments.show", {"id": attachment.id}) }}" data-turbo="false" {{ attributes.merge(target="_blank", rel="noopener noreferrer") }}>{{ attachment.filename }}</a>

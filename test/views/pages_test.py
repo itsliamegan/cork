@@ -109,7 +109,7 @@ def test_pin_page_lists_each_attachment_with_its_type_and_size():
 		res = app.client.get(f"/pins/{pin.id}")
 
 		assert_in(
-			f'<a href="/attachments/{attachment.id}" data-turbo="false" class="pin-attachment-link">Café de Flore.png</a>',
+			f'<a href="/attachments/{attachment.id}" data-turbo="false" target="_blank" rel="noopener noreferrer" class="pin-attachment-link">Café de Flore.png</a>',
 			res.text,
 		)
 		assert_in("PNG · 1.4 MB", res.text)

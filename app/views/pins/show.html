@@ -40,7 +40,7 @@
 	<ol class="frame-items">
 		{% for attachment in pin.attachments %}
 		<li class="frame-item pin-attachment">
-			{{ AttachmentLink(attachment=attachment, new_tab=auth.user.open_in_new_tab, class="pin-attachment-link") }}
+			{{ AttachmentLink(attachment=attachment, class="pin-attachment-link") }}
 			<span class="pin-attachment-meta">{{ attachment.content_type | file_type }} · {{ attachment.size | file_size }}</span>
 		</li>
 		{% endfor %}

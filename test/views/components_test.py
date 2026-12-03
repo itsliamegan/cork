@@ -322,7 +322,7 @@ def test_placement_item_opens_its_pin_in_a_new_tab_when_set():
 		assert_in('target="_blank"', html)
 
 
-def test_attachment_link_opens_the_file_outside_turbo():
+def test_attachment_link_opens_the_file_in_a_new_tab_outside_turbo():
 	with TestApplication() as app:
 		engine = app.container.get(Engine)
 		reader = app.store.create(User, name="Reader")
@@ -341,29 +341,9 @@ def test_attachment_link_opens_the_file_outside_turbo():
 
 		assert_in(f'href="/attachments/{attachment.id}"', html)
 		assert_in('data-turbo="false"', html)
-		assert_in(">Being and Nothingness.pdf</a>", html)
-		assert_not_in("target=", html)
-
-
-def test_attachment_link_opens_in_a_new_tab_when_set():
-	with TestApplication() as app:
-		engine = app.container.get(Engine)
-		reader = app.store.create(User, name="Reader")
-		pin = app.store.create(Pin, title="Sartre", creator_id=reader.id)
-		attachment = app.store.create(
-			Attachment,
-			storage_key="sartre",
-			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
-			content_type="application/pdf",
-			size=186_204,
-			pin_id=pin.id,
-		)
-		link = AttachmentLink(attachment=attachment, new_tab=True)
-
-		html = engine.render(link)
-
 		assert_in('target="_blank"', html)
 		assert_in('rel="noopener noreferrer"', html)
+		assert_in(">Being and Nothingness.pdf</a>", html)
 
 
 def test_pin_details_list_each_attachment_with_its_type_and_size():

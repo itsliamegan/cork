@@ -26,20 +26,23 @@ class Attachment(Model):
 		extension: str
 
 		@classmethod
-		def parse(cls, text: str) -> Attachment.Filename:
-			# A leading dot starts a hidden file's stem, such as ".bashrc", and
-			# not its extension.
-			dot = text.rfind(".")
-			if dot > 0:
-				return cls(text[:dot], text[dot:])
+		def parse(cls, filename: str) -> Attachment.Filename:
+			index = filename.rfind(".")
+			if index == -1:
+				# A filename without a dot has no extension.
+				return cls(filename, "")
+			elif index == 0:
+				# A dot at the beginning of a filename is a hidden file with no
+				# extension.
+				return cls(filename, "")
 			else:
-				return cls(text, "")
+				return cls(filename[:index], filename[index:])
 
 		def with_stem(self, stem: str) -> Attachment.Filename:
-			"""Return this filename under `stem`, keeping its extension.
+			"""Return this filename with a different `stem`.
 
-			A `stem` that already ends with the extension, in any case, is taken
-			without it.
+			The extension is kept. If `stem` ends with the extension, the extension
+			is dropped from it.
 			"""
 
 			end = len(stem) - len(self.extension)
@@ -59,11 +62,7 @@ class Attachment(Model):
 
 	@classmethod
 	def retain(cls, store: Store, access: Access, pin: Pin, stems: dict[UUID, str]):
-		"""Give each attachment of `pin` in `stems` its stem, and delete the rest.
-
-		Attachments that `stems` leaves out are deleted, including any attached
-		earlier in the same request, so attach files after calling this.
-		"""
+		"""Rename each attachment in `pin` from `stems` and delete those absent from it."""
 
 		from app.access import NotPermitted
 
@@ -89,11 +88,9 @@ class Attachment(Model):
 		pin: Pin,
 		files: list[tuple[Attachment.Filename, bytes, str]],
 	):
-		"""Attach each of `files` to `pin`.
+		"""Attach each file as a new `Attachment` to `pin`.
 
 		Each of `files` is a filename, the file's content, and its content type.
-		The bucket receives each file's content before its record is created, so
-		a failed `put` leaves no record behind.
 		"""
 
 		from app.access import NotPermitted
