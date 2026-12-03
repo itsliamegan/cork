@@ -1009,17 +1009,17 @@ a {
 	resize: vertical;
 }
 
-.attachment {
+.pin-attachment {
 	display: flex;
 	align-items: center;
 	gap: var(--space-4);
 }
 
-.attachment-stem {
+.pin-attachment-stem {
 	flex: 1;
 }
 
-.attachment-link {
+.pin-attachment-link {
 	flex: 1;
 	min-width: 0;
 	overflow: hidden;
@@ -1029,7 +1029,7 @@ a {
 	white-space: nowrap;
 }
 
-.attachment-meta {
+.pin-attachment-meta {
 	flex: none;
 	min-width: 5.5rem;
 
@@ -1040,14 +1040,14 @@ a {
 	color: var(--color-text-muted);
 }
 
-.attachment-empty {
+.pin-attachments-empty {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-4);
 }
 
-.attachment-add-row {
+.pin-attachments-add-row {
 	display: flex;
 	justify-content: flex-end;
 }

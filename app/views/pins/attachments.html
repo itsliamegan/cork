@@ -11,16 +11,16 @@
 
 <ol class="frame-items" data-attachments-target="items" {% if not rows %}hidden{% endif %}>
 	{% for row in rows %}
-	<li class="frame-item attachment" data-attachments-target="row">
+	<li class="frame-item pin-attachment" data-attachments-target="row">
 		<input type="hidden" name="attachment_ids" value="{{ row.attachment.id }}">
 		<input
-			class="form-field attachment-stem"
+			class="form-field pin-attachment-stem"
 			type="text"
 			name="attachment_stems"
 			value="{{ row.stem }}"
 			required
 		>
-		<span class="attachment-meta">{{ row.attachment.content_type | file_type }} · {{ row.attachment.size | file_size }}</span>
+		<span class="pin-attachment-meta">{{ row.attachment.content_type | file_type }} · {{ row.attachment.size | file_size }}</span>
 		<button
 			class="button button--icon"
 			type="button"
@@ -30,11 +30,11 @@
 	</li>
 	{% endfor %}
 </ol>
-<div class="frame-item attachment-empty" data-attachments-target="empty" {% if rows %}hidden{% endif %}>
+<div class="frame-item pin-attachments-empty" data-attachments-target="empty" {% if rows %}hidden{% endif %}>
 	<span class="frame-empty">No attachments.</span>
 	<button class="button button--small" type="button" data-action="attachments#pick">Add</button>
 </div>
-<div class="frame-item attachment-add-row" data-attachments-target="filled" {% if not rows %}hidden{% endif %}>
+<div class="frame-item pin-attachments-add-row" data-attachments-target="filled" {% if not rows %}hidden{% endif %}>
 	<button class="button button--small" type="button" data-action="attachments#pick">Add</button>
 </div>
 <p class="frame-item form-field-error" data-attachments-target="error" hidden>
@@ -42,15 +42,15 @@
 </p>
 
 <template data-attachments-target="template">
-	<li class="frame-item attachment" data-attachments-target="row">
+	<li class="frame-item pin-attachment" data-attachments-target="row">
 		<input type="file" name="files" hidden>
 		<input
-			class="form-field attachment-stem"
+			class="form-field pin-attachment-stem"
 			type="text"
 			name="file_stems"
 			required
 		>
-		<span class="attachment-meta"></span>
+		<span class="pin-attachment-meta"></span>
 		<button
 			class="button button--icon"
 			type="button"

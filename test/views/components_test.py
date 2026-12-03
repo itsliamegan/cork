@@ -423,11 +423,11 @@ def test_pin_attachments_without_rows_offer_add_beside_the_empty_message():
 			'<ol class="frame-items" data-attachments-target="items" hidden>', html
 		)
 		assert_in(
-			'<div class="frame-item attachment-empty" data-attachments-target="empty" >',
+			'<div class="frame-item pin-attachments-empty" data-attachments-target="empty" >',
 			html,
 		)
 		assert_in(
-			'<div class="frame-item attachment-add-row" data-attachments-target="filled" hidden>',
+			'<div class="frame-item pin-attachments-add-row" data-attachments-target="filled" hidden>',
 			html,
 		)
 
@@ -458,6 +458,6 @@ def test_pin_attachments_with_rows_submit_each_id_and_stem():
 		assert_in('value="Being and Nothingness"', html)
 		assert_in("PDF · 186 KB", html)
 		assert_in(
-			'<div class="frame-item attachment-empty" data-attachments-target="empty" hidden>',
+			'<div class="frame-item pin-attachments-empty" data-attachments-target="empty" hidden>',
 			html,
 		)

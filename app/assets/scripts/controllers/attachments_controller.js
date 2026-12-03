@@ -23,7 +23,7 @@ export default class AttachmentsController extends Controller {
 			// Copy the file name and metadata to the relevant elements in the new row.
 			let stemField = row.querySelector("input[type=text]")
 			stemField.value = stem(file.name)
-			row.querySelector(".attachment-meta").textContent =
+			row.querySelector(".pin-attachment-meta").textContent =
 				`${fileType(file.name)} · ${fileSize(file.size)}`
 
 			this.itemsTarget.append(row)
