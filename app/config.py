@@ -5,7 +5,6 @@ import helios.app
 import helios.assets.config
 from helios.config import ConfigError, Environment
 import helios.database.config
-import helios.limit.config
 import helios.session.config
 import helios.session.driver.database
 import helios.storage.driver.filesystem
@@ -76,14 +75,4 @@ def session(environment: Environment) -> helios.session.config.Config:
 	return helios.session.config.Config(
 		helios.session.driver.database.Config(),
 		secure=base_url.scheme == "https",
-	)
-
-
-def rate_limit(environment: Environment) -> helios.limit.config.Config:
-	return helios.limit.config.Config(
-		header=environment.text("APP_RATE_LIMIT_HEADER", "X-Forwarded-For"),
-		limit=int(environment.text("APP_RATE_LIMIT_REQUESTS", "30")),
-		window=timedelta(
-			seconds=int(environment.text("APP_RATE_LIMIT_WINDOW_SECONDS", "300")),
-		),
 	)

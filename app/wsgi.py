@@ -4,7 +4,6 @@ from helios.config import Environment
 import helios.database.provider
 import helios.form
 from helios.http import Status
-import helios.limit
 from helios.routing import Router
 import helios.session
 import helios.storage
@@ -39,6 +38,5 @@ class Application(Application):
 				helios.form.Provider(),
 				helios.auth.Provider(User),
 			],
-			[helios.limit.Middleware(config.rate_limit(environment))],
 		)
 		self.rescue(NotPermitted, Status.FORBIDDEN)
