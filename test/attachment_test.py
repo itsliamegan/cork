@@ -1,6 +1,7 @@
-from luna.test.assertion import assert_eq
+from luna.test.assertion import assert_eq, assert_raises
 
-from app import Attachment, DeletedAttachment, Pin, User
+from app import Access, Attachment, DeletedAttachment, Pin, User
+from app.access import NotPermitted
 from test.support import TestStore, TestUploads
 
 
@@ -52,17 +53,17 @@ def test_deleting_a_pin_records_the_storage_key_of_each_attachment():
 		)
 
 
-def test_replace_stores_a_new_files_content_under_its_storage_key():
+def test_attach_stores_each_files_content_under_its_storage_key():
 	with TestStore() as store, TestUploads() as uploads:
 		creator = store.create(User, name="Creator")
 		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
 		content = b"%PDF-1.7\n"
 
-		Attachment.replace(
+		Attachment.attach(
 			store,
 			uploads,
+			Access(store, creator),
 			pin,
-			{},
 			[
 				(
 					Attachment.Filename.parse("Being and Nothingness.pdf"),
@@ -80,8 +81,32 @@ def test_replace_stores_a_new_files_content_under_its_storage_key():
 		assert_eq(uploads.get(attachments[0].storage_key), content)
 
 
-def test_replace_gives_a_kept_attachment_its_stem():
+def test_attach_is_refused_to_a_user_who_cannot_edit_the_pin():
 	with TestStore() as store, TestUploads() as uploads:
+		creator = store.create(User, name="Creator")
+		stranger = store.create(User, name="Stranger")
+		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
+
+		with assert_raises(NotPermitted):
+			Attachment.attach(
+				store,
+				uploads,
+				Access(store, stranger),
+				pin,
+				[
+					(
+						Attachment.Filename.parse("Being and Nothingness.pdf"),
+						b"%PDF-1.7\n",
+						"application/pdf",
+					),
+				],
+			)
+
+		assert_eq(store.find_by(Attachment, pin_id=pin.id), [])
+
+
+def test_retain_gives_a_kept_attachment_its_stem():
+	with TestStore() as store:
 		creator = store.create(User, name="Creator")
 		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
 		attachment = store.create(
@@ -93,12 +118,11 @@ def test_replace_gives_a_kept_attachment_its_stem():
 			pin_id=pin.id,
 		)
 
-		Attachment.replace(
+		Attachment.retain(
 			store,
-			uploads,
+			Access(store, creator),
 			pin,
 			{attachment.id: "Being and Nothingness"},
-			[],
 		)
 
 		assert_eq(
@@ -107,8 +131,8 @@ def test_replace_gives_a_kept_attachment_its_stem():
 		)
 
 
-def test_replace_deletes_an_attachment_left_out_of_stems():
-	with TestStore() as store, TestUploads() as uploads:
+def test_retain_deletes_an_attachment_left_out_of_stems():
+	with TestStore() as store:
 		creator = store.create(User, name="Creator")
 		pin = store.create(Pin, title="Existentialism", creator_id=creator.id)
 		kept = store.create(
@@ -128,7 +152,7 @@ def test_replace_deletes_an_attachment_left_out_of_stems():
 			pin_id=pin.id,
 		)
 
-		Attachment.replace(store, uploads, pin, {kept.id: "Beauvoir"}, [])
+		Attachment.retain(store, Access(store, creator), pin, {kept.id: "Beauvoir"})
 
 		assert_eq(
 			[attachment.id for attachment in store.find_by(Attachment, pin_id=pin.id)],
@@ -137,6 +161,29 @@ def test_replace_deletes_an_attachment_left_out_of_stems():
 		assert_eq(
 			[deleted.storage_key for deleted in store.find_all(DeletedAttachment)],
 			["sartre"],
+		)
+
+
+def test_retain_is_refused_to_a_user_who_cannot_edit_the_pin():
+	with TestStore() as store:
+		creator = store.create(User, name="Creator")
+		stranger = store.create(User, name="Stranger")
+		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
+		attachment = store.create(
+			Attachment,
+			storage_key="sartre",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+
+		with assert_raises(NotPermitted):
+			Attachment.retain(store, Access(store, stranger), pin, {})
+
+		assert_eq(
+			[stored.id for stored in store.find_by(Attachment, pin_id=pin.id)],
+			[attachment.id],
 		)
 
 

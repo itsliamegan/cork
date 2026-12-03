@@ -748,33 +748,6 @@ def test_create_rejects_file_stems_that_do_not_pair_with_files():
 		assert_eq(app.store.find_all(Pin), [])
 
 
-def test_create_rejects_an_existing_attachment():
-	with TestApplication() as app:
-		creator = app.store.create(User, name="Creator")
-		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
-		attachment = app.store.create(
-			Attachment,
-			storage_key="sartre",
-			filename=Attachment.Filename.parse("Sartre.pdf"),
-			content_type="application/pdf",
-			size=1024,
-			pin_id=pin.id,
-		)
-		app.sign_in(creator)
-
-		res = app.client.post(
-			"/pins/",
-			form={
-				"title": "Beauvoir",
-				"attachment_ids": [str(attachment.id)],
-				"attachment_stems": ["Sartre"],
-			},
-		)
-
-		assert_eq(res.status_code, 400)
-		assert_eq(app.store.find_by(Pin, title="Beauvoir"), [])
-
-
 def test_update_renames_an_attachment_and_keeps_its_extension():
 	with TestApplication() as app:
 		creator = app.store.create(User, name="Creator")

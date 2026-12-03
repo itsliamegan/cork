@@ -7,7 +7,6 @@ from helios.url import URL
 from app.attachment import Attachment
 from app.link import Link
 from app.placement import Placement
-from app.uploads import Uploads
 from app.user import User
 
 if TYPE_CHECKING:
@@ -30,12 +29,10 @@ class Pin(Model):
 	def create(
 		cls,
 		store: Store,
-		uploads: Uploads,
 		access: Access,
 		title: str,
 		urls: list[URL],
 		note: str,
-		new_attachments: list[tuple[Attachment.Filename, bytes, str]],
 		boards: list[Board],
 	) -> Pin:
 		pin = store.create(
@@ -45,20 +42,16 @@ class Pin(Model):
 			creator_id=access.user.id,
 		)
 		Link.replace(store, pin, urls)
-		Attachment.replace(store, uploads, pin, {}, new_attachments)
 		Placement.replace(store, pin, boards, access)
 		return pin
 
 	def edit(
 		self,
 		store: Store,
-		uploads: Uploads,
 		access: Access,
 		title: str,
 		urls: list[URL],
 		note: str,
-		stems: dict[UUID, str],
-		new_attachments: list[tuple[Attachment.Filename, bytes, str]],
 		boards: list[Board],
 	):
 		from app.access import NotPermitted
@@ -67,7 +60,6 @@ class Pin(Model):
 			raise NotPermitted(self)
 
 		Link.replace(store, self, urls)
-		Attachment.replace(store, uploads, self, stems, new_attachments)
 		Placement.replace(store, self, boards, access)
 		store.update(self, title=title, note=note)
 

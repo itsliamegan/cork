@@ -8,6 +8,7 @@ from helios.database.codec import Codec, Scalar
 from app.uploads import Uploads
 
 if TYPE_CHECKING:
+	from app.access import Access
 	from app.pin import Pin
 
 
@@ -57,21 +58,17 @@ class Attachment(Model):
 	pin_id: UUID
 
 	@classmethod
-	def replace(
-		cls,
-		store: Store,
-		uploads: Uploads,
-		pin: Pin,
-		stems: dict[UUID, str],
-		new: list[tuple[Attachment.Filename, bytes, str]],
-	):
-		"""Keep the attachments named in `stems`, and attach the files in `new`.
+	def retain(cls, store: Store, access: Access, pin: Pin, stems: dict[UUID, str]):
+		"""Give each attachment of `pin` in `stems` its stem, and delete the rest.
 
-		Each kept attachment takes its stem from `stems`. Each of `new` is a
-		filename, the file's content, and its content type. The bucket receives
-		each file's content before its record is created, so a failed `put`
-		leaves no record behind.
+		Attachments that `stems` leaves out are deleted, including any attached
+		earlier in the same request, so attach files after calling this.
 		"""
+
+		from app.access import NotPermitted
+
+		if not pin.is_editable_by(access):
+			raise NotPermitted(pin)
 
 		store.load(pin, "attachments")
 		for attachment in pin.attachments:
@@ -83,7 +80,28 @@ class Attachment(Model):
 				if filename != attachment.filename:
 					store.update(attachment, filename=filename)
 
-		for filename, content, content_type in new:
+	@classmethod
+	def attach(
+		cls,
+		store: Store,
+		uploads: Uploads,
+		access: Access,
+		pin: Pin,
+		files: list[tuple[Attachment.Filename, bytes, str]],
+	):
+		"""Attach each of `files` to `pin`.
+
+		Each of `files` is a filename, the file's content, and its content type.
+		The bucket receives each file's content before its record is created, so
+		a failed `put` leaves no record behind.
+		"""
+
+		from app.access import NotPermitted
+
+		if not pin.is_editable_by(access):
+			raise NotPermitted(pin)
+
+		for filename, content, content_type in files:
 			storage_key = str(uuid4())
 			uploads.put(storage_key, content)
 			store.create(

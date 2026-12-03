@@ -71,30 +71,30 @@ class PinForm(Form):
 				stems[id] = attachment.filename.stem
 		return stems
 
-	def new_attachments(
+	def files(
 		self,
-		files: list[File],
+		uploaded: list[File],
 	) -> list[tuple[Attachment.Filename, bytes, str]]:
-		"""Return the filename, content, and content type of each of `files`.
+		"""Return the filename, content, and content type of each of `uploaded`.
 
 		Each file takes its stem from `file_stems`, and a blank stem keeps the
 		file's own. Raise `InvalidAttachments` when `file_stems` does not pair
-		with `files`.
+		with `uploaded`.
 		"""
 
-		if len(self.file_stems) != len(files):
+		if len(self.file_stems) != len(uploaded):
 			raise InvalidAttachments()
 
-		new_attachments = []
-		for typed, file in zip(self.file_stems, files):
+		files = []
+		for typed, file in zip(self.file_stems, uploaded):
 			original = Attachment.Filename.parse(file.filename)
 			stem = typed.strip()
 			if stem:
 				filename = original.with_stem(stem)
 			else:
 				filename = original
-			new_attachments.append((filename, file.content, file.content_type))
-		return new_attachments
+			files.append((filename, file.content, file.content_type))
+		return files
 
 
 class InvalidAttachments(Exception):
@@ -173,8 +173,7 @@ def create(request: Request, context: Context) -> Response:
 
 	access = Access(store, auth.user)
 	try:
-		form.stems([])
-		new_attachments = form.new_attachments(request.files.all("files"))
+		files = form.files(request.files.all("files"))
 		boards = [access.find_board(board_id) for board_id in form.board_ids]
 	except InvalidAttachments, NotFoundError:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
@@ -188,16 +187,15 @@ def create(request: Request, context: Context) -> Response:
 		else:
 			return Response.redirect(urls.route("pins.new"))
 
-	Pin.create(
+	pin = Pin.create(
 		store,
-		uploads,
 		access,
 		title=form.title,
 		urls=[form.url] if form.url is not None else [],
 		note=form.note,
-		new_attachments=new_attachments,
 		boards=boards,
 	)
+	Attachment.attach(store, uploads, access, pin, files)
 
 	match = urls.match(form.return_to)
 	if (
@@ -320,7 +318,7 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 	store.load(pin, "attachments")
 	try:
 		stems = form.stems(pin.attachments)
-		new_attachments = form.new_attachments(request.files.all("files"))
+		files = form.files(request.files.all("files"))
 		boards = [access.find_board(board_id) for board_id in form.board_ids]
 	except InvalidAttachments, NotFoundError:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
@@ -337,15 +335,14 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 	)
 	pin.edit(
 		store,
-		uploads,
 		access,
 		title=form.title,
 		urls=[form.url] if form.url is not None else [],
 		note=form.note,
-		stems=stems,
-		new_attachments=new_attachments,
 		boards=boards,
 	)
+	Attachment.retain(store, access, pin, stems)
+	Attachment.attach(store, uploads, access, pin, files)
 
 	return Response.redirect(return_to)
 
