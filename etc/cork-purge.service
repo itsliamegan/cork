@@ -1,0 +1,17 @@
+[Unit]
+Description=Purge the files of deleted Cork attachments
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=cork
+Group=cork
+WorkingDirectory=/srv/cork
+ExecStart=/srv/cork/.venv/bin/python bin/purge.py
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/cork
