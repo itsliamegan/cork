@@ -9,6 +9,7 @@ from app.views.components.confirm_button import ConfirmButton
 from app.views.components.external_link import ExternalLink
 from app.views.components.icon import Icon
 from app.views.helpers import helpers
+from app.views.pins.attachments import PinAttachments
 from app.views.pins.details import PinDetails
 from app.views.pins.link import PinLink
 from app.views.pins.placements import PinPlacements
@@ -26,6 +27,7 @@ components = [
 	ConfirmButton,
 	ExternalLink,
 	Icon,
+	PinAttachments,
 	PinDetails,
 	PinLink,
 	PinPlacements,

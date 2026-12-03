@@ -1,3 +1,4 @@
+from pathlib import PurePath
 from uuid import UUID
 
 from helios import http
@@ -6,13 +7,15 @@ from helios.auth import Authenticator
 from helios.database import NotFoundError, Store
 from helios.form import Form, Rules, Submission, Submissions
 from helios.form.rule import Distinct, Rule, RuleError
-from helios.http import Request, Response, Status
+from helios.http import File, Request, Response, Status
 from helios.routing import URLs
 from helios.url import URL
 from helios.view.views import Views
 
-from app import Access, Board, Ownership, Pin, Placement, User
+from app import Access, Attachment, Board, Ownership, Pin, Placement, Upload, User
 from app.access import NotPermitted
+from app.uploads import Uploads
+from app.views.pins.attachments import AttachmentRow
 
 
 class WebURL(Rule[URL]):
@@ -25,7 +28,13 @@ class WebURL(Rule[URL]):
 
 
 class PinForm(Form):
-	rules = Rules({"url": [WebURL()], "board_ids": [Distinct()]})
+	rules = Rules(
+		{
+			"url": [WebURL()],
+			"attachment_ids": [Distinct()],
+			"board_ids": [Distinct()],
+		}
+	)
 	messages = {
 		"url.invalid": "URL must be an http:// or https:// address.",
 		"url.web_url": "URL must be an http:// or https:// address.",
@@ -34,8 +43,73 @@ class PinForm(Form):
 	title: str
 	url: URL | None = None
 	note: str = ""
+	attachment_ids: list[UUID] = []
+	attachment_names: list[str] = []
+	file_names: list[str] = []
 	board_ids: list[UUID] = []
 	return_to: str | None = None
+
+	def filenames(self, attachments: list[Attachment]) -> dict[UUID, str]:
+		"""Return the filename of each kept attachment, by its ID.
+
+		Raise `InvalidAttachments` when `attachment_ids` names an attachment
+		outside `attachments` or does not pair with `attachment_names`.
+		"""
+
+		if len(self.attachment_ids) != len(self.attachment_names):
+			raise InvalidAttachments()
+
+		found = {}
+		for attachment in attachments:
+			found[attachment.id] = attachment
+		filenames = {}
+		for id, name in zip(self.attachment_ids, self.attachment_names):
+			attachment = found.get(id)
+			if attachment is None:
+				raise InvalidAttachments()
+			filenames[id] = attachment_filename(name, attachment.filename)
+		return filenames
+
+	def uploads(self, files: list[File]) -> list[Upload]:
+		"""Return an upload for each of `files`, named by `file_names`.
+
+		Raise `InvalidAttachments` when `file_names` does not pair with `files`.
+		"""
+
+		if len(self.file_names) != len(files):
+			raise InvalidAttachments()
+
+		uploads = []
+		for name, file in zip(self.file_names, files):
+			uploads.append(
+				Upload(
+					filename=attachment_filename(name, file.filename),
+					content=file.content,
+					content_type=file.content_type,
+				)
+			)
+		return uploads
+
+
+class InvalidAttachments(Exception):
+	pass
+
+
+def attachment_filename(name: str, filename: str) -> str:
+	"""Return the filename that the typed `name` gives a file called `filename`.
+
+	The result keeps the extension of `filename`. A blank `name` keeps
+	`filename` as it is.
+	"""
+
+	name = name.strip()
+	extension = PurePath(filename).suffix
+	if not name:
+		return filename
+	elif name.endswith(extension):
+		return name
+	else:
+		return name + extension
 
 
 def _referring_board_id(
@@ -104,13 +178,15 @@ def create(request: Request, context: Context) -> Response:
 	urls = context.get(URLs)
 
 	form, errors = PinForm.validate(request.input)
-	if "board_ids" in errors:
+	if "attachment_ids" in errors or "board_ids" in errors:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
 
 	access = Access(store, auth.user)
 	try:
+		form.filenames([])
+		uploads = form.uploads(request.files.all("files"))
 		boards = [access.find_board(board_id) for board_id in form.board_ids]
-	except NotFoundError:
+	except InvalidAttachments, NotFoundError:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
 
 	if errors:
@@ -125,9 +201,11 @@ def create(request: Request, context: Context) -> Response:
 	Pin.create(
 		store,
 		access,
+		context.get(Uploads),
 		title=form.title,
 		urls=[form.url] if form.url is not None else [],
 		note=form.note,
+		uploads=uploads,
 		boards=boards,
 	)
 
@@ -211,15 +289,35 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 	pin = access.find_pin(id)
 	if not pin.is_editable_by(access):
 		raise NotPermitted(pin)
-	store.load(pin, "links")
+	store.load(pin, "links", "attachments")
+	pin.attachments.sort(key=lambda attachment: (attachment.created_at, attachment.id))
 	placements = pin.find_accessible_placements(store, access)
 	selected_board_ids = [placement.board_id for placement in placements]
+
+	found = {}
+	for attachment in pin.attachments:
+		found[str(attachment.id)] = attachment
+	attachment_ids = submission.value(
+		"attachment_ids",
+		[attachment.id for attachment in pin.attachments],
+	)
+	attachment_names = submission.value(
+		"attachment_names",
+		[PurePath(attachment.filename).stem for attachment in pin.attachments],
+	)
+	attachment_rows = []
+	for attachment_id, name in zip(attachment_ids, attachment_names):
+		# A flashed attachment may have been removed since by another save.
+		attachment = found.get(attachment_id)
+		if attachment is not None:
+			attachment_rows.append(AttachmentRow(attachment, name))
 
 	return views.render(
 		"pins/edit",
 		{
 			"pin": pin,
 			"url": pin.links[0].url if pin.links else None,
+			"attachment_rows": attachment_rows,
 			"placeable_boards": find_placeable_boards(context),
 			"selected_board_ids": set(
 				submission.value("board_ids", selected_board_ids)
@@ -244,12 +342,15 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 	pin = access.find_pin(id)
 
 	form, errors = PinForm.validate(request.input)
-	if "board_ids" in errors:
+	if "attachment_ids" in errors or "board_ids" in errors:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
 
+	store.load(pin, "attachments")
 	try:
+		filenames = form.filenames(pin.attachments)
+		uploads = form.uploads(request.files.all("files"))
 		boards = [access.find_board(board_id) for board_id in form.board_ids]
-	except NotFoundError:
+	except InvalidAttachments, NotFoundError:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
 
 	if errors:
@@ -265,9 +366,12 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 	pin.edit(
 		store,
 		access,
+		context.get(Uploads),
 		title=form.title,
 		urls=[form.url] if form.url is not None else [],
 		note=form.note,
+		filenames=filenames,
+		uploads=uploads,
 		boards=boards,
 	)
 

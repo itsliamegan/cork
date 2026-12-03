@@ -1,11 +1,13 @@
+from io import BytesIO
 from uuid import uuid4
 
 from helios.http import Input
 from helios.url import URL
 from luna.test.assertion import assert_eq, assert_in, assert_not_in, assert_that
 
-from app import Board, Link, Pin, Placement, Share, User
+from app import Attachment, Board, Link, Pin, Placement, Share, User
 from app.http.pins import PinForm
+from app.uploads import Uploads
 from test.support import TestApplication, checked_values
 
 
@@ -702,3 +704,290 @@ def test_delete_is_refused_to_participants_and_hidden_from_strangers():
 		assert_eq(participant_res.status_code, 403)
 		assert_eq(stranger_res.status_code, 404)
 		assert_eq([stored.id for stored in app.store.find_all(Pin)], [pin.id])
+
+
+def test_create_attaches_each_file_under_its_typed_name():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		app.sign_in(creator)
+		content = b"%PDF-1.7\n"
+
+		res = app.client.post(
+			"/pins/",
+			form={
+				"title": "Sartre",
+				"file_names": ["Being and Nothingness"],
+				"files": [(BytesIO(content), "scan-0042.pdf")],
+			},
+		)
+		pin = app.store.find_all(Pin)[0]
+		attachments = app.store.find_by(Attachment, pin_id=pin.id)
+
+		assert_eq(res.status_code, 302)
+		assert_eq(len(attachments), 1)
+		assert_eq(attachments[0].filename, "Being and Nothingness.pdf")
+		assert_eq(attachments[0].content_type, "application/pdf")
+		assert_eq(app.container.get(Uploads).get(attachments[0].storage_key), content)
+
+
+def test_create_rejects_file_names_that_do_not_pair_with_files():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		app.sign_in(creator)
+
+		res = app.client.post(
+			"/pins/",
+			form={
+				"title": "Sartre",
+				"file_names": ["Being and Nothingness", "Nausea"],
+				"files": [(BytesIO(b"%PDF-1.7\n"), "scan-0042.pdf")],
+			},
+		)
+
+		assert_eq(res.status_code, 400)
+		assert_eq(app.store.find_all(Pin), [])
+
+
+def test_create_rejects_an_existing_attachment():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Sartre.pdf",
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+		app.sign_in(creator)
+
+		res = app.client.post(
+			"/pins/",
+			form={
+				"title": "Beauvoir",
+				"attachment_ids": [str(attachment.id)],
+				"attachment_names": ["Sartre"],
+			},
+		)
+
+		assert_eq(res.status_code, 400)
+		assert_eq(app.store.find_by(Pin, title="Beauvoir"), [])
+
+
+def test_update_renames_an_attachment_and_keeps_its_extension():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Sartre.pdf",
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+		app.sign_in(creator)
+
+		res = app.client.post(
+			f"/pins/{pin.id}",
+			form={
+				"_method": "PUT",
+				"title": "Sartre",
+				"attachment_ids": [str(attachment.id)],
+				"attachment_names": ["Being and Nothingness"],
+			},
+		)
+
+		assert_eq(res.status_code, 302)
+		assert_eq(
+			app.store.find_one(Attachment, attachment.id).filename,
+			"Being and Nothingness.pdf",
+		)
+
+
+def test_update_keeps_a_typed_name_that_ends_with_the_extension():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Sartre.pdf",
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+		app.sign_in(creator)
+
+		res = app.client.post(
+			f"/pins/{pin.id}",
+			form={
+				"_method": "PUT",
+				"title": "Sartre",
+				"attachment_ids": [str(attachment.id)],
+				"attachment_names": ["Being and Nothingness.pdf"],
+			},
+		)
+
+		assert_eq(res.status_code, 302)
+		assert_eq(
+			app.store.find_one(Attachment, attachment.id).filename,
+			"Being and Nothingness.pdf",
+		)
+
+
+def test_update_names_a_file_without_an_extension_as_typed():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		app.sign_in(creator)
+
+		res = app.client.post(
+			f"/pins/{pin.id}",
+			form={
+				"_method": "PUT",
+				"title": "Sartre",
+				"file_names": ["Seminar outline"],
+				"files": [(BytesIO(b"Nausea, chapter one\n"), "outline")],
+			},
+		)
+		attachments = app.store.find_by(Attachment, pin_id=pin.id)
+
+		assert_eq(res.status_code, 302)
+		assert_eq(
+			[attachment.filename for attachment in attachments], ["Seminar outline"]
+		)
+
+
+def test_update_deletes_an_attachment_left_out_of_the_form():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Sartre.pdf",
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+		app.sign_in(creator)
+
+		res = app.client.post(
+			f"/pins/{pin.id}",
+			form={"_method": "PUT", "title": "Sartre"},
+		)
+
+		assert_eq(res.status_code, 302)
+		assert_eq(app.store.find_by(Attachment, pin_id=pin.id), [])
+
+
+def test_update_rejects_attachment_names_that_do_not_pair_with_ids():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Sartre.pdf",
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+		app.sign_in(creator)
+
+		res = app.client.post(
+			f"/pins/{pin.id}",
+			form={
+				"_method": "PUT",
+				"title": "Sartre",
+				"attachment_ids": [str(attachment.id)],
+				"attachment_names": [],
+			},
+		)
+
+		assert_eq(res.status_code, 400)
+		assert_eq(
+			[stored.id for stored in app.store.find_by(Attachment, pin_id=pin.id)],
+			[attachment.id],
+		)
+
+
+def test_update_rejects_an_attachment_of_another_pin():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		other = app.store.create(Pin, title="Beauvoir", creator_id=creator.id)
+		elsewhere = app.store.create(
+			Attachment,
+			storage_key="beauvoir",
+			filename="Beauvoir.pdf",
+			content_type="application/pdf",
+			size=1024,
+			pin_id=other.id,
+		)
+		app.sign_in(creator)
+
+		res = app.client.post(
+			f"/pins/{pin.id}",
+			form={
+				"_method": "PUT",
+				"title": "Sartre",
+				"attachment_ids": [str(elsewhere.id)],
+				"attachment_names": ["Beauvoir"],
+			},
+		)
+
+		assert_eq(res.status_code, 400)
+		assert_eq(app.store.find_one(Attachment, elsewhere.id).pin_id, other.id)
+
+
+def test_update_rejects_a_repeated_attachment():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Sartre.pdf",
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+		app.sign_in(creator)
+
+		res = app.client.post(
+			f"/pins/{pin.id}",
+			form={
+				"_method": "PUT",
+				"title": "Sartre",
+				"attachment_ids": [str(attachment.id), str(attachment.id)],
+				"attachment_names": ["Sartre", "Nausea"],
+			},
+		)
+
+		assert_eq(res.status_code, 400)
+
+
+def test_pin_form_keeps_the_filename_for_a_blank_name():
+	attachment = Attachment(
+		storage_key="sartre",
+		filename="Sartre.pdf",
+		content_type="application/pdf",
+		size=1024,
+		pin_id=uuid4(),
+	)
+	form, _ = PinForm.validate(
+		Input(
+			{
+				"title": "Sartre",
+				"attachment_ids": [str(attachment.id)],
+				"attachment_names": ["  "],
+			}
+		)
+	)
+
+	filenames = form.filenames([attachment])
+
+	assert_eq(filenames, {attachment.id: "Sartre.pdf"})

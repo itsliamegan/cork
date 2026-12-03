@@ -125,3 +125,23 @@ def test_pin_page_without_attachments_says_so():
 		res = app.client.get(f"/pins/{pin.id}")
 
 		assert_in('<p class="frame-item frame-empty">No attachments.</p>', res.text)
+
+
+def test_edit_pin_form_names_each_attachment_without_its_extension():
+	with TestApplication() as app:
+		creator = app.store.create(User, name="Creator")
+		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
+		app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Being and Nothingness.pdf",
+			content_type="application/pdf",
+			size=186_204,
+			pin_id=pin.id,
+		)
+		app.sign_in(creator)
+
+		res = app.client.get(f"/pins/{pin.id}/edit")
+
+		assert_in('value="Being and Nothingness"', res.text)
+		assert_not_in('value="Being and Nothingness.pdf"', res.text)

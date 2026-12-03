@@ -20,6 +20,7 @@ from app.views.boards.chips import BoardChips
 from app.views.boards.item import BoardItem
 from app.views.components.confirm_button import ConfirmButton
 from app.views.components.external_link import ExternalLink
+from app.views.pins.attachments import AttachmentRow, PinAttachments
 from app.views.pins.details import PinDetails
 from app.views.pins.link import PinLink
 from app.views.pins.placements import PinPlacements
@@ -409,3 +410,54 @@ def test_pin_details_without_attachments_say_so():
 		html = engine.render(details)
 
 		assert_in("No attachments.", html)
+
+
+def test_pin_attachments_without_rows_offer_add_beside_the_empty_message():
+	with TestApplication() as app:
+		engine = app.container.get(Engine)
+		attachments = PinAttachments(rows=[])
+
+		html = engine.render(attachments)
+
+		assert_in(
+			'<ol class="frame-items" data-attachments-target="items" hidden>', html
+		)
+		assert_in(
+			'<div class="frame-item attachment-empty" data-attachments-target="empty" >',
+			html,
+		)
+		assert_in(
+			'<div class="frame-item attachment-add-row" data-attachments-target="filled" hidden>',
+			html,
+		)
+
+
+def test_pin_attachments_with_rows_submit_each_id_and_name():
+	with TestApplication() as app:
+		engine = app.container.get(Engine)
+		reader = app.store.create(User, name="Reader")
+		pin = app.store.create(Pin, title="Sartre", creator_id=reader.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename="Being and Nothingness.pdf",
+			content_type="application/pdf",
+			size=186_204,
+			pin_id=pin.id,
+		)
+		attachments = PinAttachments(
+			rows=[AttachmentRow(attachment, "Being and Nothingness")]
+		)
+
+		html = engine.render(attachments)
+
+		assert_in(
+			f'<input type="hidden" name="attachment_ids" value="{attachment.id}">',
+			html,
+		)
+		assert_in('value="Being and Nothingness"', html)
+		assert_in("PDF · 186 KB", html)
+		assert_in(
+			'<div class="frame-item attachment-empty" data-attachments-target="empty" hidden>',
+			html,
+		)

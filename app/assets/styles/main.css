@@ -1011,6 +1011,10 @@ a {
 	gap: var(--space-4);
 }
 
+.attachment-name {
+	flex: 1;
+}
+
 .attachment-link {
 	flex: 1;
 	min-width: 0;
@@ -1030,6 +1034,22 @@ a {
 	white-space: nowrap;
 
 	color: var(--color-text-muted);
+}
+
+.frame-item[hidden] {
+	display: none;
+}
+
+.attachment-empty {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+}
+
+.attachment-add-row {
+	display: flex;
+	justify-content: flex-end;
 }
 
 .board {

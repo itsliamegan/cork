@@ -2,7 +2,7 @@
 
 {% section "title" %}Edit pin{% endsection %}
 
-<form class="frame" method="POST" action="{{ urls.route("pins.update", {"id": pin.id}) }}" autocomplete="off">
+<form class="frame" method="POST" action="{{ urls.route("pins.update", {"id": pin.id}) }}" enctype="multipart/form-data" autocomplete="off" data-controller="attachments" data-action="submit->attachments#check">
 	{{ method("PUT") }}
 	<input type="hidden" name="return_to" value="{{ submission.value("return_to", return_to) }}">
 
@@ -43,6 +43,8 @@
 	<section class="frame-item">
 		<textarea class="form-field pin-note-field" name="note" rows="6">{{ submission.value("note", pin.note) }}</textarea>
 	</section>
+
+	{{ PinAttachments(rows=attachment_rows) }}
 
 	{{ PinPlacements(boards=placeable_boards, viewer=auth.user, selected_board_ids=selected_board_ids) }}
 

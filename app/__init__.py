@@ -3,7 +3,7 @@ from helios.database import Registry
 from app import invite, recovery
 from app.access import Access
 from app.archival import Archival
-from app.attachment import Attachment
+from app.attachment import Attachment, Upload
 from app.board import Board
 from app.deleted_attachment import DeletedAttachment
 from app.invite import Invite
@@ -34,6 +34,7 @@ __all__ = [
 	"Preferences",
 	"Recovery",
 	"Share",
+	"Upload",
 	"User",
 	"registry",
 ]

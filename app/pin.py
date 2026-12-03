@@ -4,9 +4,10 @@ from uuid import UUID
 from helios.database import Model, Store, belongs_to, has_many
 from helios.url import URL
 
-from app.attachment import Attachment
+from app.attachment import Attachment, Upload
 from app.link import Link
 from app.placement import Placement
+from app.uploads import Uploads
 from app.user import User
 
 if TYPE_CHECKING:
@@ -30,9 +31,11 @@ class Pin(Model):
 		cls,
 		store: Store,
 		access: Access,
+		bucket: Uploads,
 		title: str,
 		urls: list[URL],
 		note: str,
+		uploads: list[Upload],
 		boards: list[Board],
 	) -> Pin:
 		pin = store.create(
@@ -42,6 +45,7 @@ class Pin(Model):
 			creator_id=access.user.id,
 		)
 		Link.replace(store, pin, urls)
+		Attachment.replace(store, bucket, pin, {}, uploads)
 		Placement.replace(store, pin, boards, access)
 		return pin
 
@@ -49,9 +53,12 @@ class Pin(Model):
 		self,
 		store: Store,
 		access: Access,
+		bucket: Uploads,
 		title: str,
 		urls: list[URL],
 		note: str,
+		filenames: dict[UUID, str],
+		uploads: list[Upload],
 		boards: list[Board],
 	):
 		from app.access import NotPermitted
@@ -60,6 +67,7 @@ class Pin(Model):
 			raise NotPermitted(self)
 
 		Link.replace(store, self, urls)
+		Attachment.replace(store, bucket, self, filenames, uploads)
 		Placement.replace(store, self, boards, access)
 		store.update(self, title=title, note=note)
 

@@ -3,7 +3,7 @@ from luna.test.assertion import assert_eq, assert_raises, assert_that
 
 from app import Access, Attachment, Board, Link, Pin, Placement, Share, User
 from app.access import NotPermitted
-from test.support import TestStore
+from test.support import TestStore, TestUploads
 
 
 def test_deleting_pin_removes_its_placements():
@@ -101,7 +101,7 @@ def test_only_the_creator_may_edit_or_delete_a_pin():
 
 
 def test_creator_edits_a_pin_and_its_placements():
-	with TestStore() as store:
+	with TestStore() as store, TestUploads() as bucket:
 		creator = store.create(User, name="Creator")
 		reading = store.create(Board, title="Reading", creator_id=creator.id)
 		essays = store.create(Board, title="Essays", creator_id=creator.id)
@@ -120,9 +120,12 @@ def test_creator_edits_a_pin_and_its_placements():
 		pin.edit(
 			store,
 			Access(store, creator),
+			bucket,
 			title="Beauvoir",
 			urls=[URL.parse("https://plato.stanford.edu/entries/beauvoir/")],
 			note="Read next",
+			filenames={},
+			uploads=[],
 			boards=[essays],
 		)
 		edited = store.find_one(Pin, pin.id)
@@ -141,7 +144,7 @@ def test_creator_edits_a_pin_and_its_placements():
 
 
 def test_participant_may_not_edit_a_pin():
-	with TestStore() as store:
+	with TestStore() as store, TestUploads() as bucket:
 		creator = store.create(User, name="Creator")
 		participant = store.create(User, name="Participant")
 		board = store.create(Board, title="Reading", creator_id=creator.id)
@@ -162,9 +165,12 @@ def test_participant_may_not_edit_a_pin():
 			pin.edit(
 				store,
 				Access(store, participant),
+				bucket,
 				title="Beauvoir",
 				urls=[URL.parse("https://plato.stanford.edu/entries/beauvoir/")],
 				note="Read next",
+				filenames={},
+				uploads=[],
 				boards=[],
 			)
 		stored = store.find_one(Pin, pin.id)
@@ -202,7 +208,7 @@ def test_participant_may_not_delete_a_pin():
 
 
 def test_create_places_a_new_pin_on_each_chosen_board():
-	with TestStore() as store:
+	with TestStore() as store, TestUploads() as bucket:
 		creator = store.create(User, name="Creator")
 		reading = store.create(Board, title="Reading", creator_id=creator.id)
 		essays = store.create(Board, title="Essays", creator_id=creator.id)
@@ -210,9 +216,11 @@ def test_create_places_a_new_pin_on_each_chosen_board():
 		pin = Pin.create(
 			store,
 			Access(store, creator),
+			bucket,
 			title="Sartre",
 			urls=[],
 			note="",
+			uploads=[],
 			boards=[reading, essays],
 		)
 		store.load(pin, "placements")
