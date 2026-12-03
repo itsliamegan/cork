@@ -22,6 +22,10 @@ BASE_URL = URL.parse("http://localhost:4000")
 def application(environment: Environment) -> helios.app.Config:
 	return helios.app.Config(
 		base_url=environment.url("APP_BASE_URL", BASE_URL),
+		# An upload holds about twice its size in memory while the request runs,
+		# once in the worker and once in a temporary file on tmpfs. At this
+		# limit, both workers saving at once stay within the server's memory.
+		max_content_length=50_000_000,
 	)
 
 
