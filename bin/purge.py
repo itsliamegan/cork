@@ -10,10 +10,6 @@ from app.config import ENV_FILE
 from app.uploads import Uploads
 from app.wsgi import Application
 
-# Backups are kept for 30 days (`KEEP_DAYS` in the backup script), so the
-# prune on day D + 31 deletes the last backup that can hold an attachment
-# deleted on day D. This job can run before that day's prune, so it waits a
-# day longer. Change this with the backup retention.
 PURGE_AFTER = timedelta(days=32)
 
 if __name__ == "__main__":
