@@ -330,7 +330,7 @@ def test_attachment_link_opens_the_file_outside_turbo():
 		attachment = app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Being and Nothingness.pdf",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
 			content_type="application/pdf",
 			size=186_204,
 			pin_id=pin.id,
@@ -353,7 +353,7 @@ def test_attachment_link_opens_in_a_new_tab_when_set():
 		attachment = app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Being and Nothingness.pdf",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
 			content_type="application/pdf",
 			size=186_204,
 			pin_id=pin.id,
@@ -374,7 +374,7 @@ def test_pin_details_list_each_attachment_with_its_type_and_size():
 		attachment = app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Being and Nothingness.pdf",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
 			content_type="application/pdf",
 			size=186_204,
 			pin_id=pin.id,
@@ -432,7 +432,7 @@ def test_pin_attachments_without_rows_offer_add_beside_the_empty_message():
 		)
 
 
-def test_pin_attachments_with_rows_submit_each_id_and_name():
+def test_pin_attachments_with_rows_submit_each_id_and_stem():
 	with TestApplication() as app:
 		engine = app.container.get(Engine)
 		reader = app.store.create(User, name="Reader")
@@ -440,7 +440,7 @@ def test_pin_attachments_with_rows_submit_each_id_and_name():
 		attachment = app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Being and Nothingness.pdf",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
 			content_type="application/pdf",
 			size=186_204,
 			pin_id=pin.id,

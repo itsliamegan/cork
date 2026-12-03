@@ -1,6 +1,6 @@
 from luna.test.assertion import assert_eq
 
-from app import Attachment, DeletedAttachment, Pin, Upload, User
+from app import Attachment, DeletedAttachment, Pin, User
 from test.support import TestStore, TestUploads
 
 
@@ -11,7 +11,7 @@ def test_deleting_an_attachment_records_its_storage_key():
 		attachment = store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
@@ -36,7 +36,7 @@ def test_deleting_a_pin_records_the_storage_key_of_each_attachment():
 			store.create(
 				Attachment,
 				storage_key=storage_key,
-				filename=filename,
+				filename=Attachment.Filename.parse(filename),
 				content_type="application/pdf",
 				size=1024,
 				pin_id=pin.id,
@@ -52,34 +52,42 @@ def test_deleting_a_pin_records_the_storage_key_of_each_attachment():
 		)
 
 
-def test_replace_stores_an_uploads_content_under_its_storage_key():
-	with TestStore() as store, TestUploads() as bucket:
+def test_replace_stores_a_new_files_content_under_its_storage_key():
+	with TestStore() as store, TestUploads() as uploads:
 		creator = store.create(User, name="Creator")
 		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
-		upload = Upload(
-			filename="Being and Nothingness.pdf",
-			content=b"%PDF-1.7\n",
-			content_type="application/pdf",
-		)
+		content = b"%PDF-1.7\n"
 
-		Attachment.replace(store, bucket, pin, {}, [upload])
+		Attachment.replace(
+			store,
+			uploads,
+			pin,
+			{},
+			[
+				(
+					Attachment.Filename.parse("Being and Nothingness.pdf"),
+					content,
+					"application/pdf",
+				),
+			],
+		)
 		attachments = store.find_by(Attachment, pin_id=pin.id)
 
 		assert_eq(len(attachments), 1)
-		assert_eq(attachments[0].filename, "Being and Nothingness.pdf")
+		assert_eq(str(attachments[0].filename), "Being and Nothingness.pdf")
 		assert_eq(attachments[0].content_type, "application/pdf")
-		assert_eq(attachments[0].size, len(upload.content))
-		assert_eq(bucket.get(attachments[0].storage_key), upload.content)
+		assert_eq(attachments[0].size, len(content))
+		assert_eq(uploads.get(attachments[0].storage_key), content)
 
 
-def test_replace_renames_a_kept_attachment():
-	with TestStore() as store, TestUploads() as bucket:
+def test_replace_gives_a_kept_attachment_its_stem():
+	with TestStore() as store, TestUploads() as uploads:
 		creator = store.create(User, name="Creator")
 		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
 		attachment = store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
@@ -87,26 +95,26 @@ def test_replace_renames_a_kept_attachment():
 
 		Attachment.replace(
 			store,
-			bucket,
+			uploads,
 			pin,
-			{attachment.id: "Being and Nothingness.pdf"},
+			{attachment.id: "Being and Nothingness"},
 			[],
 		)
 
 		assert_eq(
-			store.find_one(Attachment, attachment.id).filename,
+			str(store.find_one(Attachment, attachment.id).filename),
 			"Being and Nothingness.pdf",
 		)
 
 
-def test_replace_deletes_an_attachment_left_out_of_filenames():
-	with TestStore() as store, TestUploads() as bucket:
+def test_replace_deletes_an_attachment_left_out_of_stems():
+	with TestStore() as store, TestUploads() as uploads:
 		creator = store.create(User, name="Creator")
 		pin = store.create(Pin, title="Existentialism", creator_id=creator.id)
 		kept = store.create(
 			Attachment,
 			storage_key="beauvoir",
-			filename="Beauvoir.pdf",
+			filename=Attachment.Filename.parse("Beauvoir.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
@@ -114,13 +122,13 @@ def test_replace_deletes_an_attachment_left_out_of_filenames():
 		store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
 		)
 
-		Attachment.replace(store, bucket, pin, {kept.id: "Beauvoir.pdf"}, [])
+		Attachment.replace(store, uploads, pin, {kept.id: "Beauvoir"}, [])
 
 		assert_eq(
 			[attachment.id for attachment in store.find_by(Attachment, pin_id=pin.id)],
@@ -130,3 +138,66 @@ def test_replace_deletes_an_attachment_left_out_of_filenames():
 			[deleted.storage_key for deleted in store.find_all(DeletedAttachment)],
 			["sartre"],
 		)
+
+
+def test_stored_filename_keeps_a_slash_in_its_stem():
+	with TestStore() as store:
+		creator = store.create(User, name="Creator")
+		pin = store.create(Pin, title="Sartre", creator_id=creator.id)
+		attachment = store.create(
+			Attachment,
+			storage_key="sartre",
+			filename=Attachment.Filename("Notes 1/2", ".pdf"),
+			content_type="application/pdf",
+			size=1024,
+			pin_id=pin.id,
+		)
+
+		stored = store.find_one(Attachment, attachment.id)
+
+		assert_eq(stored.filename.stem, "Notes 1/2")
+		assert_eq(stored.filename.extension, ".pdf")
+
+
+def test_filename_splits_at_its_last_dot():
+	filename = Attachment.Filename.parse("Seminar.tar.gz")
+
+	assert_eq(filename.stem, "Seminar.tar")
+	assert_eq(filename.extension, ".gz")
+
+
+def test_filename_of_a_hidden_file_is_all_stem():
+	filename = Attachment.Filename.parse(".reading-list")
+
+	assert_eq(filename.stem, ".reading-list")
+	assert_eq(filename.extension, "")
+
+
+def test_filename_without_a_dot_has_no_extension():
+	filename = Attachment.Filename.parse("Seminar outline")
+
+	assert_eq(filename.stem, "Seminar outline")
+	assert_eq(filename.extension, "")
+
+
+def test_filename_with_stem_keeps_its_extension():
+	filename = Attachment.Filename.parse("Sartre.pdf")
+
+	assert_eq(
+		str(filename.with_stem("Being and Nothingness")), "Being and Nothingness.pdf"
+	)
+
+
+def test_filename_with_stem_takes_a_stem_ending_with_the_extension_without_it():
+	filename = Attachment.Filename.parse("Sartre.pdf")
+
+	assert_eq(
+		str(filename.with_stem("Being and Nothingness.pdf")),
+		"Being and Nothingness.pdf",
+	)
+
+
+def test_filename_without_an_extension_takes_a_stem_as_given():
+	filename = Attachment.Filename.parse("outline")
+
+	assert_eq(str(filename.with_stem("Seminar outline")), "Seminar outline")

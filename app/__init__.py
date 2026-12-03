@@ -1,9 +1,9 @@
 from helios.database import Registry
 
-from app import invite, recovery
+from app import attachment, invite, recovery
 from app.access import Access
 from app.archival import Archival
-from app.attachment import Attachment, Upload
+from app.attachment import Attachment
 from app.board import Board
 from app.deleted_attachment import DeletedAttachment
 from app.invite import Invite
@@ -34,7 +34,6 @@ __all__ = [
 	"Preferences",
 	"Recovery",
 	"Share",
-	"Upload",
 	"User",
 	"registry",
 ]
@@ -56,6 +55,7 @@ def registry() -> Registry:
 	registry.model(Share)
 	registry.model(User)
 
+	registry.codec(attachment.Codec())
 	registry.codec(invite.Codec())
 	registry.codec(recovery.Codec())
 

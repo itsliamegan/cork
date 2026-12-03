@@ -7,10 +7,10 @@ from app import Attachment
 
 @dataclass
 class AttachmentRow:
-	"""A saved attachment in the pin form, with the name its field shows."""
+	"""A saved attachment in the pin form, with the stem its field shows."""
 
 	attachment: Attachment
-	name: str
+	stem: str
 
 
 class PinAttachments(Component):

@@ -12,7 +12,7 @@ export default class AttachmentsController extends Controller {
 	}
 
 	add() {
-		let firstName = null
+		let firstStemField = null
 		for (let file of this.pickerTarget.files) {
 			let row = this.templateTarget.content.firstElementChild.cloneNode(true)
 
@@ -22,21 +22,21 @@ export default class AttachmentsController extends Controller {
 			transfer.items.add(file)
 			row.querySelector("input[type=file]").files = transfer.files
 
-			let name = row.querySelector("input[type=text]")
-			name.value = stem(file.name)
+			let stemField = row.querySelector("input[type=text]")
+			stemField.value = stem(file.name)
 			row.querySelector(".attachment-meta").textContent =
 				`${fileType(file.name)} · ${fileSize(file.size)}`
 
 			this.itemsTarget.append(row)
-			if (firstName === null) {
-				firstName = name
+			if (firstStemField === null) {
+				firstStemField = stemField
 			}
 		}
 		this.pickerTarget.value = ""
 		this.update()
 
-		if (firstName !== null) {
-			firstName.select()
+		if (firstStemField !== null) {
+			firstStemField.select()
 		}
 	}
 

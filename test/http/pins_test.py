@@ -716,7 +716,7 @@ def test_create_attaches_each_file_under_its_typed_name():
 			"/pins/",
 			form={
 				"title": "Sartre",
-				"file_names": ["Being and Nothingness"],
+				"file_stems": ["Being and Nothingness"],
 				"files": [(BytesIO(content), "scan-0042.pdf")],
 			},
 		)
@@ -725,12 +725,12 @@ def test_create_attaches_each_file_under_its_typed_name():
 
 		assert_eq(res.status_code, 302)
 		assert_eq(len(attachments), 1)
-		assert_eq(attachments[0].filename, "Being and Nothingness.pdf")
+		assert_eq(str(attachments[0].filename), "Being and Nothingness.pdf")
 		assert_eq(attachments[0].content_type, "application/pdf")
 		assert_eq(app.container.get(Uploads).get(attachments[0].storage_key), content)
 
 
-def test_create_rejects_file_names_that_do_not_pair_with_files():
+def test_create_rejects_file_stems_that_do_not_pair_with_files():
 	with TestApplication() as app:
 		creator = app.store.create(User, name="Creator")
 		app.sign_in(creator)
@@ -739,7 +739,7 @@ def test_create_rejects_file_names_that_do_not_pair_with_files():
 			"/pins/",
 			form={
 				"title": "Sartre",
-				"file_names": ["Being and Nothingness", "Nausea"],
+				"file_stems": ["Being and Nothingness", "Nausea"],
 				"files": [(BytesIO(b"%PDF-1.7\n"), "scan-0042.pdf")],
 			},
 		)
@@ -755,7 +755,7 @@ def test_create_rejects_an_existing_attachment():
 		attachment = app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
@@ -767,7 +767,7 @@ def test_create_rejects_an_existing_attachment():
 			form={
 				"title": "Beauvoir",
 				"attachment_ids": [str(attachment.id)],
-				"attachment_names": ["Sartre"],
+				"attachment_stems": ["Sartre"],
 			},
 		)
 
@@ -782,7 +782,7 @@ def test_update_renames_an_attachment_and_keeps_its_extension():
 		attachment = app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
@@ -795,44 +795,13 @@ def test_update_renames_an_attachment_and_keeps_its_extension():
 				"_method": "PUT",
 				"title": "Sartre",
 				"attachment_ids": [str(attachment.id)],
-				"attachment_names": ["Being and Nothingness"],
+				"attachment_stems": ["Being and Nothingness"],
 			},
 		)
 
 		assert_eq(res.status_code, 302)
 		assert_eq(
-			app.store.find_one(Attachment, attachment.id).filename,
-			"Being and Nothingness.pdf",
-		)
-
-
-def test_update_keeps_a_typed_name_that_ends_with_the_extension():
-	with TestApplication() as app:
-		creator = app.store.create(User, name="Creator")
-		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
-		attachment = app.store.create(
-			Attachment,
-			storage_key="sartre",
-			filename="Sartre.pdf",
-			content_type="application/pdf",
-			size=1024,
-			pin_id=pin.id,
-		)
-		app.sign_in(creator)
-
-		res = app.client.post(
-			f"/pins/{pin.id}",
-			form={
-				"_method": "PUT",
-				"title": "Sartre",
-				"attachment_ids": [str(attachment.id)],
-				"attachment_names": ["Being and Nothingness.pdf"],
-			},
-		)
-
-		assert_eq(res.status_code, 302)
-		assert_eq(
-			app.store.find_one(Attachment, attachment.id).filename,
+			str(app.store.find_one(Attachment, attachment.id).filename),
 			"Being and Nothingness.pdf",
 		)
 
@@ -848,7 +817,7 @@ def test_update_names_a_file_without_an_extension_as_typed():
 			form={
 				"_method": "PUT",
 				"title": "Sartre",
-				"file_names": ["Seminar outline"],
+				"file_stems": ["Seminar outline"],
 				"files": [(BytesIO(b"Nausea, chapter one\n"), "outline")],
 			},
 		)
@@ -856,7 +825,8 @@ def test_update_names_a_file_without_an_extension_as_typed():
 
 		assert_eq(res.status_code, 302)
 		assert_eq(
-			[attachment.filename for attachment in attachments], ["Seminar outline"]
+			[str(attachment.filename) for attachment in attachments],
+			["Seminar outline"],
 		)
 
 
@@ -867,7 +837,7 @@ def test_update_deletes_an_attachment_left_out_of_the_form():
 		app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
@@ -883,14 +853,14 @@ def test_update_deletes_an_attachment_left_out_of_the_form():
 		assert_eq(app.store.find_by(Attachment, pin_id=pin.id), [])
 
 
-def test_update_rejects_attachment_names_that_do_not_pair_with_ids():
+def test_update_rejects_attachment_stems_that_do_not_pair_with_ids():
 	with TestApplication() as app:
 		creator = app.store.create(User, name="Creator")
 		pin = app.store.create(Pin, title="Sartre", creator_id=creator.id)
 		attachment = app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
@@ -903,7 +873,7 @@ def test_update_rejects_attachment_names_that_do_not_pair_with_ids():
 				"_method": "PUT",
 				"title": "Sartre",
 				"attachment_ids": [str(attachment.id)],
-				"attachment_names": [],
+				"attachment_stems": [],
 			},
 		)
 
@@ -922,7 +892,7 @@ def test_update_rejects_an_attachment_of_another_pin():
 		elsewhere = app.store.create(
 			Attachment,
 			storage_key="beauvoir",
-			filename="Beauvoir.pdf",
+			filename=Attachment.Filename.parse("Beauvoir.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=other.id,
@@ -935,7 +905,7 @@ def test_update_rejects_an_attachment_of_another_pin():
 				"_method": "PUT",
 				"title": "Sartre",
 				"attachment_ids": [str(elsewhere.id)],
-				"attachment_names": ["Beauvoir"],
+				"attachment_stems": ["Beauvoir"],
 			},
 		)
 
@@ -950,7 +920,7 @@ def test_update_rejects_a_repeated_attachment():
 		attachment = app.store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,
@@ -963,17 +933,17 @@ def test_update_rejects_a_repeated_attachment():
 				"_method": "PUT",
 				"title": "Sartre",
 				"attachment_ids": [str(attachment.id), str(attachment.id)],
-				"attachment_names": ["Sartre", "Nausea"],
+				"attachment_stems": ["Sartre", "Nausea"],
 			},
 		)
 
 		assert_eq(res.status_code, 400)
 
 
-def test_pin_form_keeps_the_filename_for_a_blank_name():
+def test_pin_form_keeps_an_attachments_stem_for_a_blank_stem():
 	attachment = Attachment(
 		storage_key="sartre",
-		filename="Sartre.pdf",
+		filename=Attachment.Filename.parse("Sartre.pdf"),
 		content_type="application/pdf",
 		size=1024,
 		pin_id=uuid4(),
@@ -983,11 +953,11 @@ def test_pin_form_keeps_the_filename_for_a_blank_name():
 			{
 				"title": "Sartre",
 				"attachment_ids": [str(attachment.id)],
-				"attachment_names": ["  "],
+				"attachment_stems": ["  "],
 			}
 		)
 	)
 
-	filenames = form.filenames([attachment])
+	stems = form.stems([attachment])
 
-	assert_eq(filenames, {attachment.id: "Sartre.pdf"})
+	assert_eq(stems, {attachment.id: "Sartre"})

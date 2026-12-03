@@ -17,7 +17,7 @@ def test_serves_a_pdf_for_the_browser_to_display():
 		attachment = app.store.create(
 			Attachment,
 			storage_key=storage_key,
-			filename="Being and Nothingness.pdf",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
 			content_type="application/pdf",
 			size=len(content),
 			pin_id=pin.id,
@@ -45,7 +45,7 @@ def test_serves_an_html_file_as_a_download():
 		attachment = app.store.create(
 			Attachment,
 			storage_key=storage_key,
-			filename="Reading list.html",
+			filename=Attachment.Filename.parse("Reading list.html"),
 			content_type="text/html",
 			size=len(content),
 			pin_id=pin.id,
@@ -72,7 +72,7 @@ def test_hides_an_attachment_on_a_pin_the_user_cannot_open():
 		attachment = app.store.create(
 			Attachment,
 			storage_key=storage_key,
-			filename="Being and Nothingness.pdf",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
 			content_type="application/pdf",
 			size=len(content),
 			pin_id=pin.id,

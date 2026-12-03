@@ -14,10 +14,10 @@
 	<li class="frame-item attachment" data-attachments-target="row">
 		<input type="hidden" name="attachment_ids" value="{{ row.attachment.id }}">
 		<input
-			class="form-field attachment-name"
+			class="form-field attachment-stem"
 			type="text"
-			name="attachment_names"
-			value="{{ row.name }}"
+			name="attachment_stems"
+			value="{{ row.stem }}"
 			aria-label="Name"
 			required
 		>
@@ -47,9 +47,9 @@
 	<li class="frame-item attachment" data-attachments-target="row">
 		<input type="file" name="files" hidden>
 		<input
-			class="form-field attachment-name"
+			class="form-field attachment-stem"
 			type="text"
-			name="file_names"
+			name="file_stems"
 			aria-label="Name"
 			required
 		>

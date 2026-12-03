@@ -34,7 +34,7 @@ def show(request: Request, context: Context, id: UUID) -> Response:
 		disposition = "attachment"
 	return Response.file(
 		content,
-		attachment.filename,
+		str(attachment.filename),
 		attachment.content_type,
 		disposition=disposition,
 	)

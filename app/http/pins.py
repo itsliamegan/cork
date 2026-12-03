@@ -1,4 +1,3 @@
-from pathlib import PurePath
 from uuid import UUID
 
 from helios import http
@@ -12,7 +11,7 @@ from helios.routing import URLs
 from helios.url import URL
 from helios.view.views import Views
 
-from app import Access, Attachment, Board, Ownership, Pin, Placement, Upload, User
+from app import Access, Attachment, Board, Ownership, Pin, Placement, User
 from app.access import NotPermitted
 from app.uploads import Uploads
 from app.views.pins.attachments import AttachmentRow
@@ -44,72 +43,65 @@ class PinForm(Form):
 	url: URL | None = None
 	note: str = ""
 	attachment_ids: list[UUID] = []
-	attachment_names: list[str] = []
-	file_names: list[str] = []
+	attachment_stems: list[str] = []
+	file_stems: list[str] = []
 	board_ids: list[UUID] = []
 	return_to: str | None = None
 
-	def filenames(self, attachments: list[Attachment]) -> dict[UUID, str]:
-		"""Return the filename of each kept attachment, by its ID.
+	def stems(self, attachments: list[Attachment]) -> dict[UUID, str]:
+		"""Return the stem of each kept attachment, by its ID.
 
-		Raise `InvalidAttachments` when `attachment_ids` names an attachment
-		outside `attachments` or does not pair with `attachment_names`.
+		A blank stem keeps the attachment's own. Raise `InvalidAttachments` when
+		`attachment_ids` names an attachment outside `attachments` or does not
+		pair with `attachment_stems`.
 		"""
 
-		if len(self.attachment_ids) != len(self.attachment_names):
+		if len(self.attachment_ids) != len(self.attachment_stems):
 			raise InvalidAttachments()
 
 		found = {}
 		for attachment in attachments:
 			found[attachment.id] = attachment
-		filenames = {}
-		for id, name in zip(self.attachment_ids, self.attachment_names):
+		stems = {}
+		for id, typed in zip(self.attachment_ids, self.attachment_stems):
 			attachment = found.get(id)
 			if attachment is None:
 				raise InvalidAttachments()
-			filenames[id] = attachment_filename(name, attachment.filename)
-		return filenames
+			stem = typed.strip()
+			if stem:
+				stems[id] = stem
+			else:
+				stems[id] = attachment.filename.stem
+		return stems
 
-	def uploads(self, files: list[File]) -> list[Upload]:
-		"""Return an upload for each of `files`, named by `file_names`.
+	def new_attachments(
+		self,
+		files: list[File],
+	) -> list[tuple[Attachment.Filename, bytes, str]]:
+		"""Return the filename, content, and content type of each of `files`.
 
-		Raise `InvalidAttachments` when `file_names` does not pair with `files`.
+		Each file takes its stem from `file_stems`, and a blank stem keeps the
+		file's own. Raise `InvalidAttachments` when `file_stems` does not pair
+		with `files`.
 		"""
 
-		if len(self.file_names) != len(files):
+		if len(self.file_stems) != len(files):
 			raise InvalidAttachments()
 
-		uploads = []
-		for name, file in zip(self.file_names, files):
-			uploads.append(
-				Upload(
-					filename=attachment_filename(name, file.filename),
-					content=file.content,
-					content_type=file.content_type,
-				)
-			)
-		return uploads
+		new_attachments = []
+		for typed, file in zip(self.file_stems, files):
+			original = Attachment.Filename.parse(file.filename)
+			stem = typed.strip()
+			if stem:
+				filename = original.with_stem(stem)
+			else:
+				filename = original
+			new_attachments.append((filename, file.content, file.content_type))
+		return new_attachments
 
 
 class InvalidAttachments(Exception):
 	pass
-
-
-def attachment_filename(name: str, filename: str) -> str:
-	"""Return the filename that the typed `name` gives a file called `filename`.
-
-	The result keeps the extension of `filename`. A blank `name` keeps
-	`filename` as it is.
-	"""
-
-	name = name.strip()
-	extension = PurePath(filename).suffix
-	if not name:
-		return filename
-	elif name.endswith(extension):
-		return name
-	else:
-		return name + extension
 
 
 def _referring_board_id(
@@ -183,8 +175,8 @@ def create(request: Request, context: Context) -> Response:
 
 	access = Access(store, auth.user)
 	try:
-		form.filenames([])
-		uploads = form.uploads(request.files.all("files"))
+		form.stems([])
+		new_attachments = form.new_attachments(request.files.all("files"))
 		boards = [access.find_board(board_id) for board_id in form.board_ids]
 	except InvalidAttachments, NotFoundError:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
@@ -205,7 +197,7 @@ def create(request: Request, context: Context) -> Response:
 		title=form.title,
 		urls=[form.url] if form.url is not None else [],
 		note=form.note,
-		uploads=uploads,
+		new_attachments=new_attachments,
 		boards=boards,
 	)
 
@@ -301,16 +293,16 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 		"attachment_ids",
 		[attachment.id for attachment in pin.attachments],
 	)
-	attachment_names = submission.value(
-		"attachment_names",
-		[PurePath(attachment.filename).stem for attachment in pin.attachments],
+	attachment_stems = submission.value(
+		"attachment_stems",
+		[attachment.filename.stem for attachment in pin.attachments],
 	)
 	attachment_rows = []
-	for attachment_id, name in zip(attachment_ids, attachment_names):
+	for attachment_id, stem in zip(attachment_ids, attachment_stems):
 		# A flashed attachment may have been removed since by another save.
 		attachment = found.get(attachment_id)
 		if attachment is not None:
-			attachment_rows.append(AttachmentRow(attachment, name))
+			attachment_rows.append(AttachmentRow(attachment, stem))
 
 	return views.render(
 		"pins/edit",
@@ -347,8 +339,8 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 
 	store.load(pin, "attachments")
 	try:
-		filenames = form.filenames(pin.attachments)
-		uploads = form.uploads(request.files.all("files"))
+		stems = form.stems(pin.attachments)
+		new_attachments = form.new_attachments(request.files.all("files"))
 		boards = [access.find_board(board_id) for board_id in form.board_ids]
 	except InvalidAttachments, NotFoundError:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
@@ -370,8 +362,8 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 		title=form.title,
 		urls=[form.url] if form.url is not None else [],
 		note=form.note,
-		filenames=filenames,
-		uploads=uploads,
+		stems=stems,
+		new_attachments=new_attachments,
 		boards=boards,
 	)
 
