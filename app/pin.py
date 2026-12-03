@@ -30,8 +30,8 @@ class Pin(Model):
 	def create(
 		cls,
 		store: Store,
-		access: Access,
 		uploads: Uploads,
+		access: Access,
 		title: str,
 		urls: list[URL],
 		note: str,
@@ -52,8 +52,8 @@ class Pin(Model):
 	def edit(
 		self,
 		store: Store,
-		access: Access,
 		uploads: Uploads,
+		access: Access,
 		title: str,
 		urls: list[URL],
 		note: str,

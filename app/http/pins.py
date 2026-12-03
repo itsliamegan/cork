@@ -59,12 +59,10 @@ class PinForm(Form):
 		if len(self.attachment_ids) != len(self.attachment_stems):
 			raise InvalidAttachments()
 
-		found = {}
-		for attachment in attachments:
-			found[attachment.id] = attachment
+		existing = {attachment.id: attachment for attachment in attachments}
 		stems = {}
 		for id, typed in zip(self.attachment_ids, self.attachment_stems):
-			attachment = found.get(id)
+			attachment = existing.get(id)
 			if attachment is None:
 				raise InvalidAttachments()
 			stem = typed.strip()
@@ -166,6 +164,7 @@ def index(request: Request, context: Context) -> Response:
 def create(request: Request, context: Context) -> Response:
 	store = context.get(Store)
 	auth = context.get(Authenticator[User])
+	uploads = context.get(Uploads)
 	submissions = context.get(Submissions)
 	urls = context.get(URLs)
 
@@ -192,8 +191,8 @@ def create(request: Request, context: Context) -> Response:
 
 	Pin.create(
 		store,
+		uploads,
 		access,
-		context.get(Uploads),
 		title=form.title,
 		urls=[form.url] if form.url is not None else [],
 		note=form.note,
@@ -286,9 +285,7 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 	placements = pin.find_accessible_placements(store, access)
 	selected_board_ids = [placement.board_id for placement in placements]
 
-	found = {}
-	for attachment in pin.attachments:
-		found[str(attachment.id)] = attachment
+	existing = {str(attachment.id): attachment for attachment in pin.attachments}
 	attachment_ids = submission.value(
 		"attachment_ids",
 		[attachment.id for attachment in pin.attachments],
@@ -300,7 +297,7 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 	attachment_rows = []
 	for attachment_id, stem in zip(attachment_ids, attachment_stems):
 		# A flashed attachment may have been removed since by another save.
-		attachment = found.get(attachment_id)
+		attachment = existing.get(attachment_id)
 		if attachment is not None:
 			attachment_rows.append(AttachmentRow(attachment, stem))
 
@@ -327,6 +324,7 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 def update(request: Request, context: Context, id: UUID) -> Response:
 	store = context.get(Store)
 	auth = context.get(Authenticator[User])
+	uploads = context.get(Uploads)
 	submissions = context.get(Submissions)
 	urls = context.get(URLs)
 
@@ -357,8 +355,8 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 	)
 	pin.edit(
 		store,
+		uploads,
 		access,
-		context.get(Uploads),
 		title=form.title,
 		urls=[form.url] if form.url is not None else [],
 		note=form.note,

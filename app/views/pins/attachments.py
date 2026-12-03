@@ -7,8 +7,6 @@ from app import Attachment
 
 @dataclass
 class AttachmentRow:
-	"""A saved attachment in the pin form, with the stem its field shows."""
-
 	attachment: Attachment
 	stem: str
 

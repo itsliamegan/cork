@@ -8,13 +8,10 @@ from helios.http import Request, Response
 from app import Access, Attachment, User
 from app.uploads import Uploads
 
-# Browsers display these without running scripts. Any other type, such as HTML
-# or SVG, could run its scripts on this origin, so it downloads.
 INLINE_TYPES = {
 	"application/pdf",
 	"image/png",
 	"image/jpeg",
-	"image/gif",
 	"image/webp",
 }
 

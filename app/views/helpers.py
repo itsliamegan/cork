@@ -3,8 +3,6 @@ import mimetypes
 from helios.url import URL
 from helios.view import Helpers
 
-# Built from Python's own table, so a file's type reads the same on every
-# machine whatever its system `mime.types` holds.
 MIME_TYPES = mimetypes.MimeTypes()
 
 
@@ -16,7 +14,10 @@ def site(url: URL) -> str:
 
 
 def file_type(content_type: str) -> str:
-	"""Return the short name of `content_type`, such as "PDF", or "File"."""
+	"""Return the upper-case file extension for `content_type`.
+
+	If the content type has no corresponding extension, return "File" instead.
+	"""
 
 	extension = MIME_TYPES.guess_extension(content_type)
 	if extension is None or content_type == "application/octet-stream":
@@ -26,7 +27,7 @@ def file_type(content_type: str) -> str:
 
 
 def file_size(size: int) -> str:
-	"""Return `size` in bytes in decimal units, such as "186 KB"."""
+	"""Return `size` labeled as bytes, kilobytes, or megabytes."""
 
 	if size < 1_000:
 		return f"{size} B"

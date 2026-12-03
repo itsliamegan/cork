@@ -119,8 +119,8 @@ def test_creator_edits_a_pin_and_its_placements():
 
 		pin.edit(
 			store,
-			Access(store, creator),
 			uploads,
+			Access(store, creator),
 			title="Beauvoir",
 			urls=[URL.parse("https://plato.stanford.edu/entries/beauvoir/")],
 			note="Read next",
@@ -164,8 +164,8 @@ def test_participant_may_not_edit_a_pin():
 		with assert_raises(NotPermitted):
 			pin.edit(
 				store,
-				Access(store, participant),
 				uploads,
+				Access(store, participant),
 				title="Beauvoir",
 				urls=[URL.parse("https://plato.stanford.edu/entries/beauvoir/")],
 				note="Read next",
@@ -215,8 +215,8 @@ def test_create_places_a_new_pin_on_each_chosen_board():
 
 		pin = Pin.create(
 			store,
-			Access(store, creator),
 			uploads,
+			Access(store, creator),
 			title="Sartre",
 			urls=[],
 			note="",

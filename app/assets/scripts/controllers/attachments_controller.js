@@ -1,7 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Matches the server's limit on a request, so a Save over it fails here with a
-// field error and not with the server's plain-text error page.
 const SIZE_LIMIT = 50_000_000
 
 export default class AttachmentsController extends Controller {
@@ -16,12 +14,13 @@ export default class AttachmentsController extends Controller {
 		for (let file of this.pickerTarget.files) {
 			let row = this.templateTarget.content.firstElementChild.cloneNode(true)
 
-			// A file input only takes files through a `FileList`, and
-			// `DataTransfer` is the one way to build one.
+			// Copy the files the user selected with the hidden file picker to the
+			// hidden file input in the new row using `DataTransfer`.
 			let transfer = new DataTransfer()
 			transfer.items.add(file)
 			row.querySelector("input[type=file]").files = transfer.files
 
+			// Copy the file name and metadata to the relevant elements in the new row.
 			let stemField = row.querySelector("input[type=text]")
 			stemField.value = stem(file.name)
 			row.querySelector(".attachment-meta").textContent =
@@ -33,7 +32,7 @@ export default class AttachmentsController extends Controller {
 			}
 		}
 		this.pickerTarget.value = ""
-		this.update()
+		this.updateVisibility()
 
 		if (firstStemField !== null) {
 			firstStemField.select()
@@ -42,11 +41,11 @@ export default class AttachmentsController extends Controller {
 
 	remove(event) {
 		event.currentTarget.closest("li").remove()
-		this.update()
+		this.updateVisibility()
 	}
 
-	check(event) {
-		if (this.totalSize() > SIZE_LIMIT) {
+	ensureWithinSizeLimit(event) {
+		if (this.totalSize > SIZE_LIMIT) {
 			event.preventDefault()
 			this.errorTarget.hidden = false
 		} else {
@@ -54,17 +53,17 @@ export default class AttachmentsController extends Controller {
 		}
 	}
 
-	update() {
-		let isFilled = this.rowTargets.length > 0
-		this.itemsTarget.hidden = !isFilled
-		this.emptyTarget.hidden = isFilled
-		this.filledTarget.hidden = !isFilled
-		if (this.totalSize() <= SIZE_LIMIT) {
+	updateVisibility() {
+		let hasFiles = this.rowTargets.length > 0
+		this.itemsTarget.hidden = !hasFiles
+		this.emptyTarget.hidden = hasFiles
+		this.filledTarget.hidden = !hasFiles
+		if (this.totalSize <= SIZE_LIMIT) {
 			this.errorTarget.hidden = true
 		}
 	}
 
-	totalSize() {
+	get totalSize() {
 		let total = 0
 		for (let input of this.itemsTarget.querySelectorAll("input[type=file]")) {
 			total += input.files[0].size

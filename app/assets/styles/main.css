@@ -251,6 +251,10 @@ a {
 			opacity: 1;
 		}
 	}
+
+	&[hidden] {
+		display: none;
+	}
 }
 
 .form-items {
@@ -1034,10 +1038,6 @@ a {
 	white-space: nowrap;
 
 	color: var(--color-text-muted);
-}
-
-.frame-item[hidden] {
-	display: none;
 }
 
 .attachment-empty {

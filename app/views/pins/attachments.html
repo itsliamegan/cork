@@ -18,7 +18,6 @@
 			type="text"
 			name="attachment_stems"
 			value="{{ row.stem }}"
-			aria-label="Name"
 			required
 		>
 		<span class="attachment-meta">{{ row.attachment.content_type | file_type }} · {{ row.attachment.size | file_size }}</span>
@@ -26,7 +25,6 @@
 			class="button button--icon"
 			type="button"
 			title="Remove"
-			aria-label="Remove"
 			data-action="attachments#remove"
 		>{{ Icon(name="remove") }}</button>
 	</li>
@@ -50,7 +48,6 @@
 			class="form-field attachment-stem"
 			type="text"
 			name="file_stems"
-			aria-label="Name"
 			required
 		>
 		<span class="attachment-meta"></span>
@@ -58,7 +55,6 @@
 			class="button button--icon"
 			type="button"
 			title="Remove"
-			aria-label="Remove"
 			data-action="attachments#remove"
 		>{{ Icon(name="remove") }}</button>
 	</li>
