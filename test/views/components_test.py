@@ -5,6 +5,7 @@ from luna.test.assertion import assert_in, assert_not_in, assert_raises
 from app import (
 	Access,
 	Archival,
+	Attachment,
 	Board,
 	Link,
 	Pin,
@@ -14,10 +15,13 @@ from app import (
 	User,
 )
 from app.views.archivals.item import ArchivalItem
+from app.views.attachments.link import AttachmentLink
 from app.views.boards.chips import BoardChips
 from app.views.boards.item import BoardItem
 from app.views.components.confirm_button import ConfirmButton
 from app.views.components.external_link import ExternalLink
+from app.views.pins.attachments import PinAttachments
+from app.views.pins.details import PinDetails
 from app.views.pins.link import PinLink
 from app.views.pins.placements import PinPlacements
 from app.views.placements.item import PlacementItem
@@ -316,3 +320,122 @@ def test_placement_item_opens_its_pin_in_a_new_tab_when_set():
 		html = engine.render(item)
 
 		assert_in('target="_blank"', html)
+
+
+def test_attachment_link_opens_the_file_in_a_new_tab_outside_turbo():
+	with TestApplication() as app:
+		engine = app.container.get(Engine)
+		reader = app.store.create(User, name="Reader")
+		pin = app.store.create(Pin, title="Sartre", creator_id=reader.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
+			content_type="application/pdf",
+			size=186_204,
+			pin_id=pin.id,
+		)
+		link = AttachmentLink(attachment=attachment)
+
+		html = engine.render(link)
+
+		assert_in(f'href="/attachments/{attachment.id}"', html)
+		assert_in('data-turbo="false"', html)
+		assert_in('target="_blank"', html)
+		assert_in('rel="noopener noreferrer"', html)
+		assert_in(">Being and Nothingness.pdf</a>", html)
+
+
+def test_pin_details_list_each_attachment_with_its_type_and_size():
+	with TestApplication() as app:
+		engine = app.container.get(Engine)
+		reader = app.store.create(User, name="Reader")
+		pin = app.store.create(Pin, title="Sartre", creator_id=reader.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
+			content_type="application/pdf",
+			size=186_204,
+			pin_id=pin.id,
+		)
+		app.store.load(pin, "links", "attachments", "placements")
+		details = PinDetails(
+			pin=pin,
+			boards=[],
+			adder=None,
+			preferences=Preferences(),
+		)
+
+		html = engine.render(details)
+
+		assert_in(f'href="/attachments/{attachment.id}"', html)
+		assert_in("PDF · 186 KB", html)
+		assert_not_in("No attachments.", html)
+
+
+def test_pin_details_without_attachments_say_so():
+	with TestApplication() as app:
+		engine = app.container.get(Engine)
+		reader = app.store.create(User, name="Reader")
+		pin = app.store.create(Pin, title="Sartre", creator_id=reader.id)
+		app.store.load(pin, "links", "attachments", "placements")
+		details = PinDetails(
+			pin=pin,
+			boards=[],
+			adder=None,
+			preferences=Preferences(),
+		)
+
+		html = engine.render(details)
+
+		assert_in("No attachments.", html)
+
+
+def test_pin_attachments_without_attachments_offer_add_beside_the_empty_message():
+	with TestApplication() as app:
+		engine = app.container.get(Engine)
+		component = PinAttachments(attachments=[])
+
+		html = engine.render(component)
+
+		assert_in(
+			'<ol class="frame-items" data-attachments-target="items" hidden>', html
+		)
+		assert_in(
+			'<div class="frame-item pin-attachments-empty" data-attachments-target="empty" >',
+			html,
+		)
+		assert_in(
+			'<div class="frame-item pin-attachments-add-row" data-attachments-target="filled" hidden>',
+			html,
+		)
+
+
+def test_pin_attachments_submit_each_id_and_stem():
+	with TestApplication() as app:
+		engine = app.container.get(Engine)
+		reader = app.store.create(User, name="Reader")
+		pin = app.store.create(Pin, title="Sartre", creator_id=reader.id)
+		attachment = app.store.create(
+			Attachment,
+			storage_key="sartre",
+			filename=Attachment.Filename.parse("Being and Nothingness.pdf"),
+			content_type="application/pdf",
+			size=186_204,
+			pin_id=pin.id,
+		)
+		component = PinAttachments(attachments=[attachment])
+
+		html = engine.render(component)
+
+		assert_in(
+			f'<input type="hidden" name="attachment_ids" value="{attachment.id}">',
+			html,
+		)
+		assert_in('value="Being and Nothingness"', html)
+		assert_in("PDF · 186 KB", html)
+		assert_in(
+			'<div class="frame-item pin-attachments-empty" data-attachments-target="empty" hidden>',
+			html,
+		)

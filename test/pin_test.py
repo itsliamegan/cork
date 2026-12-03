@@ -32,7 +32,7 @@ def test_deleting_pin_removes_its_attachments():
 		store.create(
 			Attachment,
 			storage_key="sartre",
-			filename="Sartre.pdf",
+			filename=Attachment.Filename.parse("Sartre.pdf"),
 			content_type="application/pdf",
 			size=1024,
 			pin_id=pin.id,

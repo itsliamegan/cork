@@ -1,0 +1,61 @@
+<header class="frame-header">
+	<h3 class="frame-title">Attachments</h3>
+	<input
+		type="file"
+		multiple
+		hidden
+		data-attachments-target="picker"
+		data-action="change->attachments#add"
+	>
+</header>
+
+<ol class="frame-items" data-attachments-target="items" {% if not attachments %}hidden{% endif %}>
+	{% for attachment in attachments %}
+	<li class="frame-item pin-attachment" data-attachments-target="row">
+		<input type="hidden" name="attachment_ids" value="{{ attachment.id }}">
+		<input
+			class="form-field pin-attachment-stem"
+			type="text"
+			name="attachment_stems"
+			value="{{ attachment.filename.stem }}"
+			required
+		>
+		<span class="pin-attachment-meta">{{ attachment.content_type | file_type }} · {{ attachment.size | file_size }}</span>
+		<button
+			class="button button--icon"
+			type="button"
+			title="Remove"
+			data-action="attachments#remove"
+		>{{ Icon(name="remove") }}</button>
+	</li>
+	{% endfor %}
+</ol>
+<div class="frame-item pin-attachments-empty" data-attachments-target="empty" {% if attachments %}hidden{% endif %}>
+	<span class="frame-empty">No attachments.</span>
+	<button class="button button--small" type="button" data-action="attachments#pick">Add</button>
+</div>
+<div class="frame-item pin-attachments-add-row" data-attachments-target="filled" {% if not attachments %}hidden{% endif %}>
+	<button class="button button--small" type="button" data-action="attachments#pick">Add</button>
+</div>
+<p class="frame-item form-field-error" data-attachments-target="error" hidden>
+	Attachments must total 50 MB or less.
+</p>
+
+<template data-attachments-target="template">
+	<li class="frame-item pin-attachment" data-attachments-target="row">
+		<input type="file" name="files" hidden>
+		<input
+			class="form-field pin-attachment-stem"
+			type="text"
+			name="file_stems"
+			required
+		>
+		<span class="pin-attachment-meta"></span>
+		<button
+			class="button button--icon"
+			type="button"
+			title="Remove"
+			data-action="attachments#remove"
+		>{{ Icon(name="remove") }}</button>
+	</li>
+</template>

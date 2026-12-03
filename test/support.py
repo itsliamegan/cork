@@ -11,10 +11,12 @@ from helios.database import Model, Registry, Store
 import helios.database.config
 from helios.database.migration import Migrations, Migrator
 from helios.database.sqlite import Connection
+import helios.storage.driver.filesystem
 from helios.wsgi.test import TestClient
 from luna.test.assertion import assert_eq
 
 from app import User, config, registry
+from app.uploads import Uploads
 from app.wsgi import Application
 
 Digest.method = "pbkdf2:sha256:1"
@@ -55,6 +57,19 @@ class TestStore:
 			self.connection.close()
 		finally:
 			self.directory.cleanup()
+
+
+class TestUploads:
+	def __init__(self):
+		self.directory = TemporaryDirectory()
+
+	def __enter__(self) -> Uploads:
+		return Uploads(
+			helios.storage.driver.filesystem.Driver(Path(self.directory.name))
+		)
+
+	def __exit__(self, exc_type, exc, traceback):
+		self.directory.cleanup()
 
 
 class TestApplication(Application):

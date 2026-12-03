@@ -22,6 +22,7 @@ BASE_URL = URL.parse("http://localhost:4000")
 def application(environment: Environment) -> helios.app.Config:
 	return helios.app.Config(
 		base_url=environment.url("APP_BASE_URL", BASE_URL),
+		max_content_length=50_000_000,
 	)
 
 

@@ -1,6 +1,6 @@
 from helios.database import Registry
 
-from app import invite, recovery
+from app import attachment, invite, recovery
 from app.access import Access
 from app.archival import Archival
 from app.attachment import Attachment
@@ -55,6 +55,7 @@ def registry() -> Registry:
 	registry.model(Share)
 	registry.model(User)
 
+	registry.codec(attachment.Codec())
 	registry.codec(invite.Codec())
 	registry.codec(recovery.Codec())
 

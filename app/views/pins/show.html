@@ -34,6 +34,22 @@
 	{% endif %}
 
 	<header class="frame-header">
+		<h3 class="frame-title">Attachments</h3>
+	</header>
+	{% if pin.attachments %}
+	<ol class="frame-items">
+		{% for attachment in pin.attachments %}
+		<li class="frame-item pin-attachment">
+			{{ AttachmentLink(attachment=attachment, class="pin-attachment-link") }}
+			<span class="pin-attachment-meta">{{ attachment.content_type | file_type }} · {{ attachment.size | file_size }}</span>
+		</li>
+		{% endfor %}
+	</ol>
+	{% else %}
+	<p class="frame-item frame-empty">No attachments.</p>
+	{% endif %}
+
+	<header class="frame-header">
 		<h3 class="frame-title">Boards</h3>
 	</header>
 	{{ BoardChips(boards=accessible_boards, is_unfiled=pin.is_unfiled(), class="frame-item") }}

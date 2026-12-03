@@ -6,13 +6,14 @@ from helios.auth import Authenticator
 from helios.database import NotFoundError, Store
 from helios.form import Form, Rules, Submission, Submissions
 from helios.form.rule import Distinct, Rule, RuleError
-from helios.http import Request, Response, Status
+from helios.http import File, Request, Response, Status
 from helios.routing import URLs
 from helios.url import URL
 from helios.view.views import Views
 
-from app import Access, Board, Ownership, Pin, Placement, User
+from app import Access, Attachment, Board, Ownership, Pin, Placement, User
 from app.access import NotPermitted
+from app.uploads import Uploads
 
 
 class WebURL(Rule[URL]):
@@ -25,7 +26,13 @@ class WebURL(Rule[URL]):
 
 
 class PinForm(Form):
-	rules = Rules({"url": [WebURL()], "board_ids": [Distinct()]})
+	rules = Rules(
+		{
+			"url": [WebURL()],
+			"attachment_ids": [Distinct()],
+			"board_ids": [Distinct()],
+		}
+	)
 	messages = {
 		"url.invalid": "URL must be an http:// or https:// address.",
 		"url.web_url": "URL must be an http:// or https:// address.",
@@ -34,8 +41,64 @@ class PinForm(Form):
 	title: str
 	url: URL | None = None
 	note: str = ""
+	attachment_ids: list[UUID] = []
+	attachment_stems: list[str] = []
+	file_stems: list[str] = []
 	board_ids: list[UUID] = []
 	return_to: str | None = None
+
+	def stems(self, attachments: list[Attachment]) -> dict[UUID, str]:
+		"""Return the stem of each kept attachment, by its ID.
+
+		A blank stem keeps the attachment's own. Raise `InvalidAttachments` when
+		`attachment_ids` names an attachment outside `attachments` or does not
+		pair with `attachment_stems`.
+		"""
+
+		if len(self.attachment_ids) != len(self.attachment_stems):
+			raise InvalidAttachments()
+
+		existing = {attachment.id: attachment for attachment in attachments}
+		stems = {}
+		for id, typed in zip(self.attachment_ids, self.attachment_stems):
+			attachment = existing.get(id)
+			if attachment is None:
+				raise InvalidAttachments()
+			stem = typed.strip()
+			if stem:
+				stems[id] = stem
+			else:
+				stems[id] = attachment.filename.stem
+		return stems
+
+	def files(
+		self,
+		uploaded: list[File],
+	) -> list[tuple[Attachment.Filename, bytes, str]]:
+		"""Return the filename, content, and content type of each of `uploaded`.
+
+		Each file takes its stem from `file_stems`, and a blank stem keeps the
+		file's own. Raise `InvalidAttachments` when `file_stems` does not pair
+		with `uploaded`.
+		"""
+
+		if len(self.file_stems) != len(uploaded):
+			raise InvalidAttachments()
+
+		files = []
+		for typed, file in zip(self.file_stems, uploaded):
+			original = Attachment.Filename.parse(file.filename)
+			stem = typed.strip()
+			if stem:
+				filename = original.with_stem(stem)
+			else:
+				filename = original
+			files.append((filename, file.content, file.content_type))
+		return files
+
+
+class InvalidAttachments(Exception):
+	pass
 
 
 def _referring_board_id(
@@ -100,17 +163,19 @@ def index(request: Request, context: Context) -> Response:
 def create(request: Request, context: Context) -> Response:
 	store = context.get(Store)
 	auth = context.get(Authenticator[User])
+	uploads = context.get(Uploads)
 	submissions = context.get(Submissions)
 	urls = context.get(URLs)
 
 	form, errors = PinForm.validate(request.input)
-	if "board_ids" in errors:
+	if "attachment_ids" in errors or "board_ids" in errors:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
 
 	access = Access(store, auth.user)
 	try:
+		files = form.files(request.files.all("files"))
 		boards = [access.find_board(board_id) for board_id in form.board_ids]
-	except NotFoundError:
+	except InvalidAttachments, NotFoundError:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
 
 	if errors:
@@ -122,7 +187,7 @@ def create(request: Request, context: Context) -> Response:
 		else:
 			return Response.redirect(urls.route("pins.new"))
 
-	Pin.create(
+	pin = Pin.create(
 		store,
 		access,
 		title=form.title,
@@ -130,6 +195,7 @@ def create(request: Request, context: Context) -> Response:
 		note=form.note,
 		boards=boards,
 	)
+	Attachment.attach(store, uploads, access, pin, files)
 
 	match = urls.match(form.return_to)
 	if (
@@ -182,7 +248,8 @@ def show(request: Request, context: Context, id: UUID) -> Response:
 
 	access = Access(store, auth.user)
 	pin = access.find_pin(id)
-	store.load(pin, "creator", "links", "placements")
+	store.load(pin, "creator", "links", "attachments", "placements")
+	pin.attachments.sort(key=lambda attachment: (attachment.created_at, attachment.id))
 	placements = pin.find_accessible_placements(store, access)
 	store.load(placements, "board", "adder")
 	adder = Placement.find_adder(
@@ -210,7 +277,8 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 	pin = access.find_pin(id)
 	if not pin.is_editable_by(access):
 		raise NotPermitted(pin)
-	store.load(pin, "links")
+	store.load(pin, "links", "attachments")
+	pin.attachments.sort(key=lambda attachment: (attachment.created_at, attachment.id))
 	placements = pin.find_accessible_placements(store, access)
 	selected_board_ids = [placement.board_id for placement in placements]
 
@@ -236,6 +304,7 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 def update(request: Request, context: Context, id: UUID) -> Response:
 	store = context.get(Store)
 	auth = context.get(Authenticator[User])
+	uploads = context.get(Uploads)
 	submissions = context.get(Submissions)
 	urls = context.get(URLs)
 
@@ -243,12 +312,15 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 	pin = access.find_pin(id)
 
 	form, errors = PinForm.validate(request.input)
-	if "board_ids" in errors:
+	if "attachment_ids" in errors or "board_ids" in errors:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
 
+	store.load(pin, "attachments")
 	try:
+		stems = form.stems(pin.attachments)
+		files = form.files(request.files.all("files"))
 		boards = [access.find_board(board_id) for board_id in form.board_ids]
-	except NotFoundError:
+	except InvalidAttachments, NotFoundError:
 		return Response.text("400 Bad Request", status=Status.BAD_REQUEST)
 
 	if errors:
@@ -269,6 +341,8 @@ def update(request: Request, context: Context, id: UUID) -> Response:
 		note=form.note,
 		boards=boards,
 	)
+	Attachment.retain(store, access, pin, stems)
+	Attachment.attach(store, uploads, access, pin, files)
 
 	return Response.redirect(return_to)
 
