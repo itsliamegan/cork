@@ -46,7 +46,7 @@
 		>{{ submission.value("note") }}</textarea>
 	</section>
 
-	{{ PinAttachments(rows=[]) }}
+	{{ PinAttachments(attachments=[]) }}
 
 	{{ PinPlacements(boards=placeable_boards, viewer=auth.user, selected_board_ids=selected_board_ids) }}
 

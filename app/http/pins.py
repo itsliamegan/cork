@@ -14,7 +14,6 @@ from helios.view.views import Views
 from app import Access, Attachment, Board, Ownership, Pin, Placement, User
 from app.access import NotPermitted
 from app.uploads import Uploads
-from app.views.pins.attachments import AttachmentRow
 
 
 class WebURL(Rule[URL]):
@@ -285,28 +284,11 @@ def edit(request: Request, context: Context, id: UUID) -> Response:
 	placements = pin.find_accessible_placements(store, access)
 	selected_board_ids = [placement.board_id for placement in placements]
 
-	existing = {str(attachment.id): attachment for attachment in pin.attachments}
-	attachment_ids = submission.value(
-		"attachment_ids",
-		[attachment.id for attachment in pin.attachments],
-	)
-	attachment_stems = submission.value(
-		"attachment_stems",
-		[attachment.filename.stem for attachment in pin.attachments],
-	)
-	attachment_rows = []
-	for attachment_id, stem in zip(attachment_ids, attachment_stems):
-		# A flashed attachment may have been removed since by another save.
-		attachment = existing.get(attachment_id)
-		if attachment is not None:
-			attachment_rows.append(AttachmentRow(attachment, stem))
-
 	return views.render(
 		"pins/edit",
 		{
 			"pin": pin,
 			"url": pin.links[0].url if pin.links else None,
-			"attachment_rows": attachment_rows,
 			"placeable_boards": find_placeable_boards(context),
 			"selected_board_ids": set(
 				submission.value("board_ids", selected_board_ids)

@@ -20,7 +20,7 @@ from app.views.boards.chips import BoardChips
 from app.views.boards.item import BoardItem
 from app.views.components.confirm_button import ConfirmButton
 from app.views.components.external_link import ExternalLink
-from app.views.pins.attachments import AttachmentRow, PinAttachments
+from app.views.pins.attachments import PinAttachments
 from app.views.pins.details import PinDetails
 from app.views.pins.link import PinLink
 from app.views.pins.placements import PinPlacements
@@ -412,12 +412,12 @@ def test_pin_details_without_attachments_say_so():
 		assert_in("No attachments.", html)
 
 
-def test_pin_attachments_without_rows_offer_add_beside_the_empty_message():
+def test_pin_attachments_without_attachments_offer_add_beside_the_empty_message():
 	with TestApplication() as app:
 		engine = app.container.get(Engine)
-		attachments = PinAttachments(rows=[])
+		component = PinAttachments(attachments=[])
 
-		html = engine.render(attachments)
+		html = engine.render(component)
 
 		assert_in(
 			'<ol class="frame-items" data-attachments-target="items" hidden>', html
@@ -432,7 +432,7 @@ def test_pin_attachments_without_rows_offer_add_beside_the_empty_message():
 		)
 
 
-def test_pin_attachments_with_rows_submit_each_id_and_stem():
+def test_pin_attachments_submit_each_id_and_stem():
 	with TestApplication() as app:
 		engine = app.container.get(Engine)
 		reader = app.store.create(User, name="Reader")
@@ -445,11 +445,9 @@ def test_pin_attachments_with_rows_submit_each_id_and_stem():
 			size=186_204,
 			pin_id=pin.id,
 		)
-		attachments = PinAttachments(
-			rows=[AttachmentRow(attachment, "Being and Nothingness")]
-		)
+		component = PinAttachments(attachments=[attachment])
 
-		html = engine.render(attachments)
+		html = engine.render(component)
 
 		assert_in(
 			f'<input type="hidden" name="attachment_ids" value="{attachment.id}">',

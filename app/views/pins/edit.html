@@ -44,7 +44,7 @@
 		<textarea class="form-field pin-note-field" name="note" rows="6">{{ submission.value("note", pin.note) }}</textarea>
 	</section>
 
-	{{ PinAttachments(rows=attachment_rows) }}
+	{{ PinAttachments(attachments=pin.attachments) }}
 
 	{{ PinPlacements(boards=placeable_boards, viewer=auth.user, selected_board_ids=selected_board_ids) }}
 
