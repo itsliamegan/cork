@@ -37,10 +37,15 @@ class Attachment(Model):
 		def with_stem(self, stem: str) -> Attachment.Filename:
 			"""Return this filename under `stem`, keeping its extension.
 
-			A `stem` that already ends with the extension is taken without it.
+			A `stem` that already ends with the extension, in any case, is taken
+			without it.
 			"""
 
-			return type(self)(stem.removesuffix(self.extension), self.extension)
+			end = len(stem) - len(self.extension)
+			if stem[end:].casefold() == self.extension.casefold():
+				return type(self)(stem[:end], self.extension)
+			else:
+				return type(self)(stem, self.extension)
 
 		def __str__(self) -> str:
 			return self.stem + self.extension

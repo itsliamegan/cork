@@ -197,6 +197,21 @@ def test_filename_with_stem_takes_a_stem_ending_with_the_extension_without_it():
 	)
 
 
+def test_filename_with_stem_takes_the_extension_in_another_case_without_it():
+	filename = Attachment.Filename.parse("Sartre.pdf")
+
+	assert_eq(
+		str(filename.with_stem("Being and Nothingness.PDF")),
+		"Being and Nothingness.pdf",
+	)
+
+
+def test_filename_with_stem_keeps_a_stem_shorter_than_the_extension():
+	filename = Attachment.Filename.parse("Sartre.pdf")
+
+	assert_eq(str(filename.with_stem("N")), "N.pdf")
+
+
 def test_filename_without_an_extension_takes_a_stem_as_given():
 	filename = Attachment.Filename.parse("outline")
 
